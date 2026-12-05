@@ -114,7 +114,7 @@ export function toMarkdown(note) {
   return out.join('\n') + '\n';
 }
 
-function readCode() {
+export function readCode() {
   const fromEnv = spaceCode(process.env.NOTIZ_BEREICH);
   if (fromEnv) return fromEnv;
   const file = join(homedir(), '.notiz-app-bereich');
@@ -122,7 +122,7 @@ function readCode() {
   return null;
 }
 
-async function listAll(cfg, space, collection) {
+export async function listAll(cfg, space, collection) {
   const docs = new Map();
   let pageToken = '';
   do {

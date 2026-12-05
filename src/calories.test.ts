@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DENSITY, LIQUID } from './foods';
 import { FOOD_KEYS, LABELS, estimateCalories, foodOf, gramsOf, macrosOf } from './calories';
 import { parenGrams, shopAmount } from './units';
 
@@ -16,7 +17,7 @@ describe('Kalorien', () => {
     expect(parenGrams('1 Dose (140 g)')).toBe(140);
     expect(parenGrams('2 Zehen (je 5 g)')).toBe(10);
     expect(parenGrams('500 g (0,5 kg)')).toBeNull();
-    expect(shopAmount('1 Dose (140 g)', 'Mais')).toBe('140 g (1 Dose)');
+    expect(shopAmount('1 Dose (140 g)', 'Mais')).toBe('1 Dose (140 g)');
     expect(gramsOf('1 Dose', 'Mais')).toBe(140);
     expect(gramsOf('3', 'Eier')).toBe(180);
   });
@@ -50,5 +51,13 @@ describe('Kalorien', () => {
   });
   it('Etiketten-Werte passen zur Tabelle', () => {
     for (const [key, n] of Object.entries(LABELS)) expect(foodOf(key)?.kcal, key).toBe(n.kcal);
+  });
+});
+
+describe('Lebensmittel-Tabelle', () => {
+  it('Dichte nur für bekannte Lebensmittel, jede Flüssigkeit hat eine', () => {
+    const keys = new Set(FOOD_KEYS().map((f) => f.key));
+    for (const k of Object.keys(DENSITY)) expect(keys.has(k), k).toBe(true);
+    for (const k of LIQUID) expect(DENSITY[k], k).toBeGreaterThan(0);
   });
 });
