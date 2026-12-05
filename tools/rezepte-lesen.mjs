@@ -152,7 +152,9 @@ async function main() {
   if (args.includes('--rezepte')) notes = notes.filter((n) => n.type === 'recipe');
 
   if (args.includes('--liste')) {
-    for (const n of notes) console.log(`${n.updatedAt.slice(0, 16).replace('T', ' ')}  ${n.type === 'recipe' ? 'Rezept' : 'Notiz '}  ${n.title}`);
+    const when = (iso) =>
+      iso ? new Date(iso).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'medium', timeStyle: 'short' }) : '–';
+    for (const n of notes) console.log(`${when(n.updatedAt)}  ${n.type === 'recipe' ? 'Rezept' : 'Notiz '}  ${n.title}`);
     console.log(`\n${notes.length} Einträge`);
     return;
   }
