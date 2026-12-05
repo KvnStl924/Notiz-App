@@ -350,3 +350,7 @@ jedem Push auf GitHub Pages. Prüfen: Lauf unter Actions grün, und die Programm
 - **Mengen mit mehreren Einheiten**: „125 g (ca. 9 EL)“ oder „250 ml (258 g, ca. 17 EL)“ werden so angezeigt, wie sie
   geschrieben sind; Portionen ändern auch die Zahlen in der Klammer. Gewicht je Stück („1 Dose (140 g)“) bleibt beim
   Ändern der Portionen gleich. Mit weiteren Angaben in der Klammer („1 Pck. (8 g, ca. 2 TL)“) zählt das Gewicht vorne.
+- **Ist-Zustand lesen** (`tools/rezepte-lesen.mjs`, nur lesen): `node tools/rezepte-lesen.mjs --liste` zeigt alle Rezepte und
+  Notizen aus dem gemeinsamen Bereich, ohne `--liste` als Markdown, `--rezepte` nur Rezepte, `--ordner out` als Dateien.
+  Der Bereichs-Code (Einladungslink) liegt **nur** auf Kevins PC in `~/.notiz-app-bereich` (oder Umgebungsvariable
+  `NOTIZ_BEREICH`), niemals im Repo. Ein Test prüft, dass das Markdown dem Export der App gleicht.
