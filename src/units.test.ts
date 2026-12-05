@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convertInText, densityOf, nameColumn, parseAmount, scaleAmount, scaleInText, shopAmount, toGrams } from './units';
+import { convertInText, densityOf, nameColumn, parenGrams, parseAmount, scaleAmount, scaleInText, shopAmount, toGrams } from './units';
 
 describe('Mengen lesen', () => {
   it('Zahl und Einheit werden getrennt', () => {
@@ -49,6 +49,17 @@ describe('Umrechnung in Gramm (feste Formel)', () => {
     expect(scaleAmount('2 TL', 0.5)).toBe('1 TL');
     expect(scaleAmount('1 Stück', 1.5)).toBe('1,5 Stück');
     expect(scaleInText('2 TL Salz, 40 Minuten, 180 Grad', 2)).toBe('4 TL Salz, 40 Minuten, 180 Grad');
+  });
+  it('Mengen mit mehreren Einheiten', () => {
+    expect(shopAmount('125 g (ca. 9 EL)', 'Butter')).toBe('125 g (ca. 9 EL)');
+    expect(shopAmount('250 ml (258 g, ca. 17 EL)', 'Milch')).toBe('250 ml (258 g, ca. 17 EL)');
+    expect(shopAmount('1 Pck. (8 g, ca. 2 TL)', 'Vanillezucker')).toBe('1 Pck. (8 g, ca. 2 TL)');
+    expect(shopAmount('3 Stück (je ca. 60 g)', 'Eier')).toBe('180 g (3 Stück)');
+    expect(parenGrams('1 Pck. (8 g, ca. 2 TL)')).toBe(8);
+    expect(parenGrams('250 ml (258 g, ca. 17 EL)')).toBeNull();
+    expect(scaleAmount('125 g (ca. 9 EL)', 2)).toBe('250 g (ca. 18 EL)');
+    expect(scaleAmount('250 ml (258 g, ca. 17 EL)', 2)).toBe('500 ml (516 g, ca. 34 EL)');
+    expect(scaleAmount('1 Dose (140 g)', 2)).toBe('2 Dose (140 g)');
   });
   it('Namensspalte wird erkannt', () => {
     expect(nameColumn(['Menge', 'Zutat'])).toBe(1);

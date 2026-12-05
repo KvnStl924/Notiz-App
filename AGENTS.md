@@ -347,3 +347,6 @@ jedem Push auf GitHub Pages. Prüfen: Lauf unter Actions grün, und die Programm
   trennt „Unbekannt“ (Lebensmittel fehlt in der Tabelle) und „Ohne Gewicht“.
 - **Nährwerte im Rezept**: unter den Kalorien Fett, Kohlenhydrate, Eiweiß fürs ganze Gericht. Werte: `LABELS` (von Kevins
   Etiketten, alle Angaben je 100 g) vor `MACROS` (Richtwerte). Ein Test prüft, dass jedes Lebensmittel mit kcal Werte hat.
+- **Mengen mit mehreren Einheiten**: „125 g (ca. 9 EL)“ oder „250 ml (258 g, ca. 17 EL)“ werden so angezeigt, wie sie
+  geschrieben sind; Portionen ändern auch die Zahlen in der Klammer. Gewicht je Stück („1 Dose (140 g)“) bleibt beim
+  Ändern der Portionen gleich. Mit weiteren Angaben in der Klammer („1 Pck. (8 g, ca. 2 TL)“) zählt das Gewicht vorne.

@@ -131,8 +131,15 @@ export function toGrams(amount: string, ingredient: string): Grams | null {
   return null;
 }
 
-/** Eigenes Gewicht in Klammern, z. B. „1 Dose (140 g)“ oder „2 Zehen (je 5 g)“. */
-const PAREN_WEIGHT = /\(\s*(?:je\s+|ca\.?\s*)?(\d+(?:[.,]\d+)?)\s*(g|kg|ml|l)\s*\)/i;
+/**
+ * Eigenes Gewicht in Klammern, z. B. „1 Dose (140 g)“, „2 Zehen (je ca. 5 g)“ oder mit weiteren Angaben
+ * dahinter „1 Pck. (8 g, ca. 2 TL)“. Das Gewicht muss vorne in der Klammer stehen.
+ */
+const PAREN_WEIGHT = /\(\s*(?:je\s+|ca\.?\s*)*(\d+(?:[.,]\d+)?)\s*(g|kg|ml|l)\b[^)]*\)/i;
+/** Klammer, in der nur das Gewicht steht. */
+const ONLY_WEIGHT = /^\(\s*(?:je\s+|ca\.?\s*)*\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l)\s*\)$/i;
+/** Einheiten, bei denen eine Klammer nur eine Umrechnung ist („125 g (ca. 9 EL)“), kein Gewicht je Stück. */
+const MEASURED = ['g', 'kg', 'ml', 'l'];
 
 /**
  * Gewicht aus der Klammer, bezogen auf ein Stück (eine Dose, eine Zehe) und mal Anzahl genommen:
@@ -145,7 +152,7 @@ export function parenGrams(amount: string): number | null {
   const one = Number(m[1].replace(',', '.')) * (unit === 'kg' || unit === 'l' ? 1000 : 1);
   const rest = parseAmount(amount.replace(PAREN_WEIGHT, ' '));
   // „500 g (0,5 kg)“: vorne steht schon ein Gewicht, die Klammer ist nur eine Erklärung
-  if (['g', 'kg', 'ml', 'l'].includes(rest.unit)) return null;
+  if (MEASURED.includes(rest.unit)) return null;
   return one * (rest.qty ?? 1);
 }
 
@@ -156,12 +163,16 @@ export function parenGrams(amount: string): number | null {
 export function shopAmount(amount: string, ingredient: string): string {
   const own = parenGrams(amount);
   if (own !== null) {
+    // Steht in der Klammer mehr als das Gewicht („1 Pck. (8 g, ca. 2 TL)“), bleibt alles, wie es geschrieben ist
+    if (!ONLY_WEIGHT.test(amount.match(PAREN_WEIGHT)![0])) return amount;
     const rest = amount.replace(PAREN_WEIGHT, ' ').replace(/\s+/g, ' ').trim();
     const g = `${fmt(own, own >= 10 ? 0 : 1)} g`;
     return rest ? `${g} (${rest})` : g;
   }
   const p = parseAmount(amount);
   if (!p.unit || p.unit === 'g') return amount;
+  // Umrechnung schon dabei („250 ml (258 g, ca. 17 EL)“): nicht noch einmal umrechnen
+  if (MEASURED.includes(p.unit) && amount.includes('(')) return amount;
   const g = toGrams(amount, ingredient);
   return g ? `${fmt(g.grams, g.grams >= 10 ? 0 : 1)} g (${amount})` : amount;
 }
@@ -191,7 +202,10 @@ export function scaleAmount(amount: string, factor: number): string {
   const p = parseAmount(amount);
   if (factor === 1 || p.qty === null) return amount;
   const n = p.qty * factor;
-  return amount.replace(p.numText, plain(n, n >= 10 ? 0 : 1));
+  const main = amount.replace(p.numText, plain(n, n >= 10 ? 0 : 1));
+  // Umrechnung in Klammern („125 g (ca. 9 EL)“) mit ändern; Gewicht je Stück („1 Dose (140 g)“) bleibt
+  if (!MEASURED.includes(p.unit)) return main;
+  return main.replace(/\(([^)]*)\)/g, (_, inner: string) => `(${scaleInText(inner, factor)})`);
 }
 
 /** Mengen im Fließtext mit einer bekannten Einheit um einen Faktor verändern („2 TL“ → „4 TL“). */
