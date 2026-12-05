@@ -373,3 +373,4 @@ jedem Push auf GitHub Pages. Prüfen: Lauf unter Actions grün, und die Programm
   Gewicht, gerundet auf die nächste ganze Packung, mindestens 1 – in Tabelle und Zubereitung, z. B. `1 Dose (70 g)`,
   `3 Dosen (je 130 g)`. Bisher: Tomatenmark Dose 70 g, Kidney-Bohnen Dose 130 g abgetropft, Mais Dose 140 g abgetropft.
   Die Liste steht auch in `docs/REZEPT-IMPORT.md` (für andere Chats). Portionen runden Dosen auf ganze Dosen.
+  Produktname genau wie auf der Packung in `PRODUCTS` (foods.ts); die Einkaufsliste zeigt ihn unter der Zutat.

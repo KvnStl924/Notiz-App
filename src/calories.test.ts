@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AISLES, DENSITY, LIQUID, aisleOf, sortByAisle } from './foods';
+import { AISLES, DENSITY, LIQUID, aisleOf, productOf, sortByAisle } from './foods';
 import { FOOD_KEYS, LABELS, estimateCalories, foodOf, gramsOf, macrosOf } from './calories';
 import { parenGrams, shopAmount } from './units';
 
@@ -78,5 +78,13 @@ describe('Supermarkt-Reihenfolge', () => {
       const name = k.replace(/^=/, '');
       if (foodOf(name)?.key === k) expect(aisleOf(name), k).toBeLessThan(AISLES.length - 1);
     }
+  });
+});
+
+describe('Produkte', () => {
+  it('Einkaufsliste nennt das Produkt von der Packung', () => {
+    expect(productOf('Kidney-Bohnen')).toBe('ja! Kidney-Bohnen rot, Dose 200 g');
+    expect(productOf('Mais')).toBe('ja! Sonnenmais supersweet, Dose 150 g');
+    expect(productOf('Hackfleisch')).toBeNull();
   });
 });

@@ -501,3 +501,17 @@ export function sortByAisle<T>(items: T[], name: (t: T) => string, amount: (t: T
     .sort((x, y) => x.a - y.a || x.i - y.i)
     .map((x) => x.t);
 }
+
+/** Produkte, die Kevin kauft (Name genau wie auf der Packung), für die Einkaufsliste. Schlüssel = Suchwort aus FOODS. */
+export const PRODUCTS: Record<string, string> = {
+  kidney: 'ja! Kidney-Bohnen rot, Dose 200 g',
+  'kidney-bohnen': 'ja! Kidney-Bohnen rot, Dose 200 g',
+  mais: 'ja! Sonnenmais supersweet, Dose 150 g',
+  tomatenmark: 'ja! Tomatenmark 2-fach konzentriert, Dose 70 g',
+};
+
+/** Produkt zu einer Zutat, null wenn keins hinterlegt ist. */
+export function productOf(name: string): string | null {
+  const key = foodOf(name)?.key;
+  return key ? (PRODUCTS[key] ?? null) : null;
+}

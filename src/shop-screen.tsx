@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { House, Plus, ShoppingBasket, ShoppingCart, Trash2, Utensils } from 'lucide-preact';
 import { isDone, type ShopItem } from './model';
 import { shop, store, useShopping } from './store';
-import { sortByAisle } from './foods';
+import { productOf, sortByAisle } from './foods';
 import { AutoText, Sheet, SwipeRow, useScrolled } from './ui';
 
 function Pill(props: { active: boolean; tone: 'home' | 'bought'; icon: ComponentChildren; onClick: () => void; children: string }) {
@@ -22,6 +22,8 @@ function Pill(props: { active: boolean; tone: 'home' | 'bought'; icon: Component
 function Row(props: { item: ShopItem; focus: boolean }) {
   const { item } = props;
   const custom = item.recipeId === null;
+  // Genau das Produkt, das Kevin kauft (wie auf der Packung)
+  const product = productOf(item.name);
   const toggle = (k: 'home' | 'bought') => {
     item[k] = !item[k];
     shop.save(item);
@@ -51,6 +53,7 @@ function Row(props: { item: ShopItem; focus: boolean }) {
           )}
           {item.amount && <div class="shop-amount">{item.amount}</div>}
         </div>
+        {product && <div class="shop-product">{product}</div>}
         <div class="pills">
           <Pill active={item.home} tone="home" icon={<House size={16} strokeWidth={2.2} />} onClick={() => toggle('home')}>
             Zuhause
