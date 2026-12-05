@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { House, Plus, ShoppingBasket, ShoppingCart, Trash2, Utensils } from 'lucide-preact';
 import { isDone, type ShopItem } from './model';
 import { shop, store, useShopping } from './store';
+import { sortByAisle } from './foods';
 import { AutoText, Sheet, SwipeRow, useScrolled } from './ui';
 
 function Pill(props: { active: boolean; tone: 'home' | 'bought'; icon: ComponentChildren; onClick: () => void; children: string }) {
@@ -91,7 +92,12 @@ export function ShopScreen() {
     g.items.push(i);
   }
   groups.sort((a, b) => Number(!a.recipe) - Number(!b.recipe));
-  // Reihenfolge bleibt wie hinzugefügt: abgehakte Posten wandern nicht
+  // Innerhalb einer Gruppe in Supermarkt-Reihenfolge (Obst und Gemüse zuerst, Tiefkühl zuletzt); abgehakte Posten wandern nicht
+  // Ein gerade neu angelegter Eintrag bleibt beim Tippen unten stehen, damit er nicht wegspringt
+  for (const g of groups) {
+    const typing = g.items.filter((i) => i.id === focusId);
+    g.items = [...sortByAisle(g.items.filter((i) => i.id !== focusId), (i) => i.name, (i) => i.amount), ...typing];
+  }
 
   return (
     <div class={scrolled ? 'scrolled' : ''} style={{ display: 'contents' }}>

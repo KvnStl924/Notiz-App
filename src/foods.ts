@@ -422,3 +422,82 @@ export function foodOf(name: string): Food | null {
 
 /** Alle Suchwörter, für die Tests. */
 export const FOOD_KEYS = (): { key: string; kcal: number }[] => FOODS.map(([key, kcal]) => ({ key, kcal }));
+
+/**
+ * Reihenfolge im Supermarkt (typischer REWE-Rundgang): vom Eingang mit Obst und Gemüse über Brot, Kühltheke und
+ * Molkerei zu den Regalen mit Nudeln, Konserven, Gewürzen und Backzutaten, Tiefkühl zum Schluss vor der Kasse.
+ * Die Märkte sind unterschiedlich aufgebaut; das ist die übliche Reihenfolge.
+ */
+export const AISLES = [
+  'Obst & Gemüse',
+  'Brot & Backwaren',
+  'Fleisch & Fisch',
+  'Käse, Milch & Kühlregal',
+  'Nudeln, Reis & Konserven',
+  'Öl, Saucen & Gewürze',
+  'Backen & Frühstück',
+  'Süßes & Snacks',
+  'Getränke',
+  'Tiefkühl',
+  'Sonstiges',
+] as const;
+
+const AISLE_KEYS: string[][] = [
+  // Obst & Gemüse (auch frische Kräuter)
+  ['süßkartoffel', 'kartoffel', 'frühlingszwiebel', 'lauchzwiebel', 'zwiebel', 'knoblauch', 'tomate', 'paprika', 'karotte',
+    'möhre', 'zucchini', 'aubergine', 'brokkoli', 'blumenkohl', 'spinat', 'eisberg', 'salat', 'gurke', 'champignon', 'pilze',
+    'lauch', 'porree', 'sellerie', 'kürbis', 'avocado', 'ingwer', 'chili', 'rotkohl', 'kohl', 'apfel', 'banane', 'zitrone',
+    'limette', 'orange', 'erdbeer', 'himbeer', 'heidelbeer', 'blaubeer', 'beeren', 'ananas', 'mango', 'petersilie',
+    'basilikum', 'schnittlauch', 'dill', 'koriander', 'thymian', 'rosmarin'],
+  // Brot & Backwaren
+  ['toast', 'brötchen', 'brot', 'tortilla', 'wrap'],
+  // Fleisch & Fisch
+  ['hackfleisch', 'rinderhack', '=hack', 'hähnchen', 'hühnchen', 'huhn', 'pute', 'rind', 'steak', 'schwein', 'speck', 'bacon',
+    'guanciale', 'pancetta', 'schinken', 'salami', 'chorizo', 'würstchen', 'wurst', 'lachs', 'garnelen', 'kabeljau', 'fisch'],
+  // Käse, Milch & Kühlregal
+  ['saure sahne', 'saurer sahne', 'crème fraîche', 'creme fraiche', 'fraîche', 'fraiche', 'buttermilch', 'butterschmalz',
+    'kochsahne', 'cremefine', 'kochcreme', 'schlagsahne', 'schmand', 'frischkäse', 'hüttenkäse', 'mascarpone', 'mozzarella',
+    'burrata', 'parmesan', 'pecorino', 'feta', 'halloumi', 'ricotta', 'magerquark', 'quark', 'skyr', 'joghurt', 'gouda',
+    'emmentaler', 'cheddar', 'käse', 'eigelb', 'eiweiß', '=eier', '=ei', 'butter', 'margarine', 'schmalz', 'milch', 'sahne', 'tzatziki',
+    'zaziki', 'hummus', 'tofu', 'gnocchi', 'blätterteig', 'pizzateig', 'teig', 'hefe'],
+  // Nudeln, Reis & Konserven
+  ['reisnudeln', 'reis', 'nudeln', 'spaghetti', 'penne', 'fusilli', 'tagliatelle', 'makkaroni', 'lasagne', 'pasta', 'couscous',
+    'bulgur', 'quinoa', 'grüne bohnen', 'kidney-bohnen', 'kidney', 'bohnen', 'kichererbsen', 'erbsen', 'linsen', 'mais',
+    'tomatenmark', 'passierte', 'passata', 'kokosmilch', 'kondensmilch', 'thunfisch', 'oliven', 'sauerkraut'],
+  // Öl, Saucen & Gewürze
+  ['öl', 'essig', 'senf', 'ketchup', 'mayonnaise', 'mayo', 'sojasauce', 'sojasoße', 'pesto', 'hühner brühe', 'hühnerbrühe',
+    'rinder brühe', 'rinderbrühe', 'brühe', 'fond', 'salz', 'pfeffer', 'pulver', 'zimt', 'kümmel', 'muskat', 'lorbeer',
+    'gewürz', 'chiliflocken', 'oregano', 'kräuter', 'zitronensaft', 'limettensaft'],
+  // Backen & Frühstück
+  ['mehl', 'stärke', 'grieß', 'haferflocken', 'paniermehl', 'semmelbrösel', 'puderzucker', 'vanillezucker', 'zucker',
+    'backpulver', 'kakao', 'schokolade', 'kuvertüre', 'honig', 'sirup', 'marmelade', 'konfitüre', 'nutella', 'nougat',
+    'erdnussbutter', 'erdnussmus', 'mandel', 'haselnuss', 'walnuss', 'erdnuss', 'cashew', 'pinienkern', 'sesam',
+    'kokosraspel', 'nüsse', 'rosinen', 'preiselbeer'],
+  // Süßes & Snacks
+  ['butterkeks', 'keks', 'lotus'],
+  // Getränke
+  ['wein', 'bier', 'saft', 'wasser'],
+];
+const AISLE_OF = new Map(AISLE_KEYS.flatMap((keys, i) => keys.map((k) => [k, i] as [string, number])));
+const FROZEN = AISLES.indexOf('Tiefkühl');
+const CANS = AISLES.indexOf('Nudeln, Reis & Konserven');
+
+/** Bereich im Supermarkt (Index in AISLES) für eine Zutat; die Menge hilft bei Dosen („1 Dose Tomaten“). */
+export function aisleOf(name: string, amount = ''): number {
+  const n = cleanName(name);
+  if (/\b(tk|tiefkühl|tiefgekühlt|gefroren)/.test(n)) return FROZEN;
+  const food = foodOf(name);
+  if (!food) return AISLES.length - 1;
+  const i = AISLE_OF.get(food.key) ?? AISLES.length - 1;
+  // Obst/Gemüse aus der Dose oder gehackt/stückig/passiert steht bei den Konserven
+  if (i === 0 && (/\bdose/i.test(amount) || /gehackt|stückig|passiert|geschält|eingelegt/.test(n))) return CANS;
+  return i;
+}
+
+/** Stabil nach Supermarkt-Reihenfolge sortieren (gleicher Bereich: Reihenfolge bleibt). */
+export function sortByAisle<T>(items: T[], name: (t: T) => string, amount: (t: T) => string = () => ''): T[] {
+  return items
+    .map((t, i) => ({ t, i, a: aisleOf(name(t), amount(t)) }))
+    .sort((x, y) => x.a - y.a || x.i - y.i)
+    .map((x) => x.t);
+}

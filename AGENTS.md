@@ -363,3 +363,7 @@ jedem Push auf GitHub Pages. Prüfen: Lauf unter Actions grün, und die Programm
 - **Rezepte direkt ändern** (`tools/rezept-aendern.mjs`): Markdown-Datei aus `rezepte-lesen.mjs --ordner` bearbeiten, dann
   `node tools/rezept-aendern.mjs <datei> ` (Probelauf) und mit `--schreiben` übernehmen. Schreibt nur geänderte Blöcke
   (rev = jetzt, by = 'claude') und den Kopf; beide Handys übernehmen das per Live-Sync. Vorher Sicherung ziehen.
+- **Supermarkt-Reihenfolge**: Zutaten im Rezept (nur Lesemodus) und in der Einkaufsliste (je Gruppe) werden automatisch
+  wie beim Rundgang im REWE sortiert: Obst & Gemüse, Brot, Fleisch & Fisch, Käse/Milch/Kühlregal, Nudeln/Reis/Konserven,
+  Öl/Saucen/Gewürze, Backen, Süßes, Getränke, Tiefkühl, Unbekanntes zuletzt (`AISLES`/`aisleOf`/`sortByAisle` in
+  `src/foods.ts`). Dosen-Gemüse und „TK“ werden erkannt. Gespeicherte Reihenfolge bleibt unverändert.

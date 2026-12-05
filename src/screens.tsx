@@ -34,6 +34,7 @@ import { TrashPanel } from './trash-ui';
 import { personColor } from './sync-ui';
 import { AutoText, CheckCircle, Menu, type MenuItem, ReadOnlyCtx, Sheet, SwipeRow, Toast, useScrolled } from './ui';
 import { convertInText, nameColumn, scaleAmount, scaleInText, shopAmount } from './units';
+import { sortByAisle } from './foods';
 import { estimateCalories } from './calories';
 import { ingredientsOf } from './shopping';
 
@@ -814,6 +815,9 @@ function TableView(props: { b: Of<'table'>; update: () => void; ask: (a: Ask) =>
   const nameCol = nameColumn(b.header);
   const isQty = (c: number) => b.header[c]?.trim().toLowerCase() === 'menge';
   const cols = b.header.length;
+  // Zutaten im Lesemodus in Supermarkt-Reihenfolge; beim Bearbeiten bleibt die eigene Reihenfolge
+  const qtyCol = b.header.findIndex((_, c) => isQty(c));
+  const rows = ro && qtyCol >= 0 ? sortByAisle(b.rows, (r) => r[nameCol] ?? '', (r) => r[qtyCol] ?? '') : b.rows;
 
   const removeColumn = (c: number) => {
     const run = () => {
@@ -845,7 +849,7 @@ function TableView(props: { b: Of<'table'>; update: () => void; ask: (a: Ask) =>
             </div>
           ))}
           {!ro && <div class="th del" />}
-          {b.rows.map((r, ri) => (
+          {rows.map((r, ri) => (
             <Fragment key={'r' + ri}>
               {r.map((cell, c) => (
                 <div key={`c${ri}-${c}`}>

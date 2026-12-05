@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DENSITY, LIQUID } from './foods';
+import { AISLES, DENSITY, LIQUID, aisleOf, sortByAisle } from './foods';
 import { FOOD_KEYS, LABELS, estimateCalories, foodOf, gramsOf, macrosOf } from './calories';
 import { parenGrams, shopAmount } from './units';
 
@@ -59,5 +59,24 @@ describe('Lebensmittel-Tabelle', () => {
     const keys = new Set(FOOD_KEYS().map((f) => f.key));
     for (const k of Object.keys(DENSITY)) expect(keys.has(k), k).toBe(true);
     for (const k of LIQUID) expect(DENSITY[k], k).toBeGreaterThan(0);
+  });
+});
+
+describe('Supermarkt-Reihenfolge', () => {
+  it('sortiert wie beim Rundgang durch den Markt', () => {
+    const rows = ['Tiefkühl Beeren', 'Mehl', 'Hackfleisch', 'Milch', 'Zwiebel', 'Gehackte Tomaten', 'Salz', 'Drachenfrucht', 'Spaghetti'];
+    expect(sortByAisle(rows, (x) => x)).toEqual([
+      'Zwiebel', 'Hackfleisch', 'Milch', 'Gehackte Tomaten', 'Spaghetti', 'Salz', 'Mehl', 'Tiefkühl Beeren', 'Drachenfrucht',
+    ]);
+    expect(aisleOf('Mais', '1 Dose')).toBe(AISLES.indexOf('Nudeln, Reis & Konserven'));
+    expect(aisleOf('Tomaten', '1 Dose (400g)')).toBe(AISLES.indexOf('Nudeln, Reis & Konserven'));
+    expect(aisleOf('TK-Erbsen')).toBe(AISLES.indexOf('Tiefkühl'));
+  });
+  it('jedes Lebensmittel hat einen Bereich', () => {
+    const known = new Set(Object.values(FOOD_KEYS()).map((f) => f.key));
+    for (const k of known) {
+      const name = k.replace(/^=/, '');
+      if (foodOf(name)?.key === k) expect(aisleOf(name), k).toBeLessThan(AISLES.length - 1);
+    }
   });
 });
