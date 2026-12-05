@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { Ellipsis, House, Plus, ShoppingBasket, ShoppingCart, Utensils } from 'lucide-preact';
+import { House, Plus, ShoppingBasket, ShoppingCart, Trash2, Utensils } from 'lucide-preact';
 import { isDone, type ShopItem } from './model';
 import { shop, store, useShopping } from './store';
-import { AutoText, Menu, type MenuItem, Sheet, SwipeRow, useScrolled } from './ui';
+import { AutoText, Sheet, SwipeRow, useScrolled } from './ui';
 
 function Pill(props: { active: boolean; tone: 'home' | 'bought'; icon: ComponentChildren; onClick: () => void; children: string }) {
   return (
@@ -66,7 +66,6 @@ function Row(props: { item: ShopItem; focus: boolean }) {
 export function ShopScreen() {
   const items = useShopping();
   const { scrolled, onScroll } = useScrolled();
-  const [menu, setMenu] = useState<{ anchor: DOMRect; items: MenuItem[] } | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [focusId, setFocusId] = useState<string | null>(null);
 
@@ -94,25 +93,6 @@ export function ShopScreen() {
   groups.sort((a, b) => Number(!a.recipe) - Number(!b.recipe));
   // Reihenfolge bleibt wie hinzugefügt: abgehakte Posten wandern nicht
 
-  const showMenu = (e: MouseEvent) =>
-    setMenu({
-      anchor: (e.currentTarget as HTMLElement).getBoundingClientRect(),
-      items: [
-        {
-          label: 'Erledigte entfernen',
-          icon: <ShoppingBasket size={20} />,
-          onSelect: () => shop.removeWhere(isDone),
-        },
-        {
-          label: 'Liste leeren',
-          icon: <Ellipsis size={20} />,
-          destructive: true,
-          separatorBefore: true,
-          onSelect: () => setConfirmClear(true),
-        },
-      ],
-    });
-
   return (
     <div class={scrolled ? 'scrolled' : ''} style={{ display: 'contents' }}>
       <div class="navbar">
@@ -120,8 +100,24 @@ export function ShopScreen() {
         <div class="nav-title">Einkauf</div>
         <span />
         <div class="glass" style={{ borderRadius: '22px', display: 'flex' }}>
-          <button class="nav-btn round tint" onClick={(e) => showMenu(e as unknown as MouseEvent)} aria-label="Mehr">
-            <Ellipsis size={22} />
+          {/* Feste Knöpfe statt Menü: Erledigte entfernen, Liste leeren */}
+          <button
+            class="nav-btn round tint"
+            aria-label="Erledigte entfernen"
+            title="Erledigte entfernen"
+            disabled={done === 0}
+            onClick={() => shop.removeWhere(isDone)}
+          >
+            <ShoppingBasket size={22} />
+          </button>
+          <button
+            class="nav-btn round danger"
+            aria-label="Liste leeren"
+            title="Liste leeren"
+            disabled={items.length === 0}
+            onClick={() => setConfirmClear(true)}
+          >
+            <Trash2 size={21} />
           </button>
           <button
             class="nav-btn round tint"
@@ -170,7 +166,6 @@ export function ShopScreen() {
         {items.length > 0 && <p class="section-footer">Zuhause = habe ich schon. Gekauft = im Laden erledigt. Nach links wischen zum Löschen.</p>}
       </div>
 
-      {menu && <Menu anchor={menu.anchor} items={menu.items} onClose={() => setMenu(null)} />}
       {confirmClear && (
         <Sheet
           title="Die ganze Einkaufsliste wird gelöscht."

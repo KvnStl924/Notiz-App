@@ -1335,3 +1335,12 @@ svg {
   mask-image: none;
 }
 
+
+/* Feste Knöpfe in der Leiste (Einkauf): Löschen rot, ausgegraut wenn nichts zu tun ist */
+.nav-btn.danger {
+  color: var(--red);
+}
+.nav-btn:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
