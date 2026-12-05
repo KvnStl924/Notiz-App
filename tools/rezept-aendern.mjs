@@ -116,11 +116,13 @@ export function parseNote(markdown) {
 }
 
 /** Block ohne ids vergleichbar machen (Checklisten-Punkte haben eigene ids). */
+const trimAll = (v) =>
+  typeof v === 'string' ? v.trim() : Array.isArray(v) ? v.map(trimAll) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, trimAll(x)])) : v;
 const shape = (b) => {
   const plain = b.kind === 'checklist' ? { ...b, items: b.items.map((x) => ({ text: x.text, done: x.done })) } : { ...b };
   delete plain.id;
-  // feste Reihenfolge der Felder, damit gleiche Inhalte gleich aussehen
-  return JSON.stringify(plain, Object.keys(plain).sort().concat('text', 'done'));
+  // feste Reihenfolge der Felder und ohne Leerzeichen am Rand, damit gleiche Inhalte gleich aussehen
+  return JSON.stringify(trimAll(plain), Object.keys(plain).sort().concat('text', 'done'));
 };
 
 /**
@@ -130,10 +132,16 @@ const shape = (b) => {
 export function plan(current, next) {
   const blocks = next.blocks.map((b, i) => {
     const old = current.blocks[i];
-    const id = old && old.kind === b.kind ? old.id : newId();
-    if (b.kind !== 'checklist') return { ...b, id };
-    const items = b.items.map((it, j) => ({ id: old?.items?.[j]?.id ?? newId(), ...it }));
-    return { ...b, id, items };
+    if (!old || old.kind !== b.kind) {
+      const fresh = { ...b, id: newId() };
+      if (b.kind === 'checklist') fresh.items = b.items.map((it) => ({ id: newId(), ...it }));
+      return fresh;
+    }
+    // Felder, die Markdown nicht kennt (z. B. Kochfortschritt „done“ bei Schritten), bleiben erhalten
+    const merged = { ...old, ...b, id: old.id };
+    if (b.kind === 'steps' && Array.isArray(old.done) && old.done.length !== b.steps.length) delete merged.done;
+    if (b.kind === 'checklist') merged.items = b.items.map((it, j) => ({ id: old.items?.[j]?.id ?? newId(), ...it }));
+    return merged;
   });
   const before = new Map(current.blocks.map((b) => [b.id, b]));
   const write = blocks.filter((b) => !before.has(b.id) || shape(before.get(b.id)) !== shape(b));

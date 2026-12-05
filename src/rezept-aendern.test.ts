@@ -32,19 +32,23 @@ describe('Schreib-Programm für den gemeinsamen Bereich', () => {
 
   it('behält ids und schreibt nur, was sich geändert hat', () => {
     const table = mk.table(['Menge', 'Zutat'], [['2', 'Zwiebeln']]);
-    const steps = mk.steps(['Zwiebeln würfeln.']);
+    const steps = { ...mk.steps(['Zwiebeln würfeln.']), done: [true] } as Block;
+    const untouched = mk.table(['Menge', 'Zutat'], [['1 Dose ', 'Mais ']]);
     const old = mk.text('weg');
     const p = plan(
-      { blocks: [table, steps, old] },
+      { blocks: [table, steps, untouched, old] },
       {
         blocks: [
           { kind: 'table', header: ['Menge', 'Zutat'], rows: [['2', 'Zwiebeln']] },
           { kind: 'steps', steps: ['2 Zwiebeln würfeln.'] },
+          { kind: 'table', header: ['Menge', 'Zutat'], rows: [['1 Dose', 'Mais']] },
         ],
       },
     );
-    expect(p.blocks.map((b) => b.id)).toEqual([table.id, steps.id]);
+    expect(p.blocks.map((b) => b.id)).toEqual([table.id, steps.id, untouched.id]);
     expect(p.write.map((b) => b.id)).toEqual([steps.id]);
     expect(p.remove).toEqual([old.id]);
+    // Kochfortschritt bleibt, solange die Zahl der Schritte gleich ist
+    expect((p.write[0] as { done?: boolean[] }).done).toEqual([true]);
   });
 });
