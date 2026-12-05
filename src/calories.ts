@@ -44,14 +44,14 @@ export const LABELS: Record<string, Nutrition> = {
   // Rinderbrühe (Glas), Werte je 100 ml zubereitet
   rinderbrühe: { kj: 18, kcal: 4, fat: 0.1, saturated: 0.1, carbs: 0.6, sugar: 0.1, fiber: 0.5, protein: 0.2, salt: 0.82 },
   'rinder brühe': { kj: 18, kcal: 4, fat: 0.1, saturated: 0.1, carbs: 0.6, sugar: 0.1, fiber: 0.5, protein: 0.2, salt: 0.82 },
-  // Kidneybohnen (Dose), Werte je 100 g abgetropft
-  kidney: { kj: 415, kcal: 99, fat: 0.6, saturated: 0, carbs: 13, sugar: 0, fiber: 5.8, protein: 7.4, salt: 0.42 },
-  'kidney-bohnen': { kj: 415, kcal: 99, fat: 0.6, saturated: 0, carbs: 13, sugar: 0, fiber: 5.8, protein: 7.4, salt: 0.42 },
+  // ja! Kidney-Bohnen rot (kleine Dose: 200 g, abgetropft 130 g), Werte je 100 g abgetropft
+  kidney: { kj: 453, kcal: 108, fat: 0.5, saturated: 0.1, carbs: 15, sugar: 0.5, fiber: 5.7, protein: 7.7, salt: 0.4 },
+  'kidney-bohnen': { kj: 453, kcal: 108, fat: 0.5, saturated: 0.1, carbs: 15, sugar: 0.5, fiber: 5.7, protein: 7.7, salt: 0.4 },
   // Tomaten gehackt (Dose); gilt auch für frische Tomaten (kaum Unterschied)
   tomate: { kj: 86, kcal: 20, fat: 0.5, saturated: 0.1, carbs: 3, sugar: 3, fiber: 1.1, protein: 1.3, salt: 0.05 },
-  // ja! Mais (Dose), Werte je 100 g abgetropft
-  // ja! Tomatenmark (zweifach konzentriert), Werte je 100 g
+  // ja! Tomatenmark (2-fach konzentriert, Dose 70 g), Werte je 100 g
   tomatenmark: { kj: 402, kcal: 95, fat: 1, saturated: 0.2, carbs: 15, sugar: 15, fiber: 3.1, protein: 4.8, salt: 0.6 },
+  // ja! Sonnenmais supersweet (Dose 150 g, abgetropft 140 g), Werte je 100 g abgetropft
   mais: { kj: 349, kcal: 83, fat: 1.8, saturated: 0.4, carbs: 12, sugar: 6.3, fiber: 3.9, protein: 2.6, salt: 0.4 },
 };
 

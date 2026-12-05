@@ -356,7 +356,9 @@ const scaled = (n: number) => plain(n, n >= 10 ? 0 : 1);
 export function scaleAmount(amount: string, factor: number): string {
   const p = parseAmount(amount);
   if (factor === 1 || p.qty === null) return amount;
-  const num = p.qtyHi === null ? scaled(p.qty * factor) : `${scaled(p.qty * factor)}–${scaled(p.qtyHi * factor)}`;
+  // Dosen gibt es nur ganz: auf ganze Dosen runden, mindestens eine
+  const f = p.unit === 'Dose' ? (n: number) => String(Math.max(1, Math.round(n))) : scaled;
+  const num = p.qtyHi === null ? f(p.qty * factor) : `${f(p.qty * factor)}–${f(p.qtyHi * factor)}`;
   const main = amount.replace(p.numText, num);
   // Umrechnung in Klammern („125 g (ca. 9 EL)“) mit ändern; Gewicht je Stück („1 Dose (140 g)“) bleibt
   if (!MEASURED.includes(p.unit)) return main;
@@ -366,9 +368,15 @@ export function scaleAmount(amount: string, factor: number): string {
 /** Mengen im Fließtext mit einer Einheit oder vor einem Lebensmittel verändern („2 TL“ → „4 TL“, „2 Zwiebeln“ → „4 Zwiebeln“). */
 export function scaleInText(text: string, factor: number): string {
   if (factor === 1) return text;
-  return text.replace(AMOUNT_IN_TEXT, (match: string, num: string, word: string) => {
+  return text.replace(AMOUNT_IN_TEXT, (match: string, num: string, word: string, _dot: string, offset: number, full: string) => {
     if (!unitWord(word) && !foodOf(word)) return match;
-    return scaleAmount(num, factor) + match.slice(num.length);
+    // Gewicht je Stück in Klammern („1 Dose (70 g)“) bleibt gleich
+    if (full[offset - 1] === '(') {
+      const last = full.slice(0, offset - 1).trimEnd().split(/\s+/).pop() ?? '';
+      if (unitOf(unitWord(last)).kind === 'count') return match;
+    }
+    const n = unitWord(word) === 'Dose' ? scaleAmount(`${num} Dose`, factor).split(' ')[0] : scaleAmount(num, factor);
+    return n + match.slice(num.length);
   });
 }
 

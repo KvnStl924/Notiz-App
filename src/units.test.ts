@@ -84,3 +84,13 @@ describe('Umrechnung in Gramm (feste Formel)', () => {
     expect(nameColumn(['A', 'B'])).toBe(1);
   });
 });
+
+describe('Dosen nur ganz', () => {
+  it('Portionen runden auf ganze Dosen, mindestens eine', () => {
+    expect(scaleAmount('1 Dose (70 g)', 1.5)).toBe('2 Dose (70 g)');
+    expect(scaleAmount('1 Dose (70 g)', 0.5)).toBe('1 Dose (70 g)');
+    expect(scaleAmount('3 Dosen (je 130 g)', 0.5)).toBe('2 Dosen (je 130 g)');
+    expect(scaleInText('1 Dose (70 g) Tomatenmark und 2 TL Salz', 1.5)).toBe('2 Dose (70 g) Tomatenmark und 3 TL Salz');
+    expect(shopAmount('3 Dosen (je 130 g)', 'Kidney-Bohnen')).toBe('3 Dosen (je 130 g)');
+  });
+});

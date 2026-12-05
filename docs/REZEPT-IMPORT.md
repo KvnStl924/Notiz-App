@@ -62,6 +62,19 @@ Quelle: https://beispiel.de/carbonara
 - **Nicht verwenden:** Bilder, HTML, Fettdruck mit Sternchen, verschachtelte Listen, mehrere Zutaten-Tabellen, Emojis.
 - Sprache: **Deutsch**, kurz und sachlich.
 
+### Kevins Packungen (immer so angeben)
+Kevin kauft diese Produkte (REWE ja!) und nimmt nie halbe Packungen. Steht eine dieser Zutaten im Rezept, gib sie in
+**ganzen Packungen** an, mit dem Gewicht der Packung in Klammern, und runde die Menge aus der Vorlage auf die
+nächste ganze Packung (mindestens 1). Gilt in der Zutaten-Tabelle **und** in der Zubereitung.
+
+| Zutat | Packung | so schreiben |
+|---|---|---|
+| Tomatenmark (2-fach konzentriert) | Dose 70 g | `1 Dose (70 g)` – auch wenn die Vorlage 20 g, 2 EL oder 1,5 Dosen sagt |
+| Kidney-Bohnen | kleine Dose, abgetropft 130 g | 375 g → `3 Dosen (je 130 g)` = 390 g |
+| Mais (Sonnenmais) | Dose, abgetropft 140 g | 150 g → `1 Dose (140 g)` |
+
+Bei mehreren Dosen: `3 Dosen (je 130 g)`. Kevin schickt nach und nach Fotos weiterer Packungen; die Liste wächst.
+
 **Urheberrecht:** Zutaten und Mengen darfst du übernehmen. Die Schritte formulierst du **in eigenen Worten**
 und kürzer. Keine Einleitungen, Geschichten oder Fließtexte der Seite kopieren. Die Quelle immer angeben.
 
