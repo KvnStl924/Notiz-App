@@ -376,3 +376,4 @@ jedem Push auf GitHub Pages. Prüfen: Lauf unter Actions grün, und die Programm
   Produktname genau wie auf der Packung in `PRODUCTS` (foods.ts); die Einkaufsliste zeigt ihn unter der Zutat.
 - **Gramm aufrunden (Regel, 11.12.2026)**: In allen Rezepten jede Grammangabe auf volle 5 g aufrunden (1–5 → 5, 6–10 → 10,
   auch 0,5 g → 5 g), Tabelle und Zubereitung; Packungsgewichte in Klammern bleiben. Steht auch in docs/REZEPT-IMPORT.md.
+  Ausnahme Pfeffer: nur auf volle Gramm aufrunden (0,5 g → 1 g).
