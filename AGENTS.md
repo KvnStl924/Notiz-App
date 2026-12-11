@@ -374,3 +374,5 @@ jedem Push auf GitHub Pages. Prüfen: Lauf unter Actions grün, und die Programm
   `3 Dosen (je 130 g)`. Bisher: Tomatenmark Dose 70 g, Kidney-Bohnen Dose 130 g abgetropft, Mais Dose 140 g abgetropft.
   Die Liste steht auch in `docs/REZEPT-IMPORT.md` (für andere Chats). Portionen runden Dosen auf ganze Dosen.
   Produktname genau wie auf der Packung in `PRODUCTS` (foods.ts); die Einkaufsliste zeigt ihn unter der Zutat.
+- **Gramm aufrunden (Regel, 11.12.2026)**: In allen Rezepten jede Grammangabe auf volle 5 g aufrunden (1–5 → 5, 6–10 → 10,
+  auch 0,5 g → 5 g), Tabelle und Zubereitung; Packungsgewichte in Klammern bleiben. Steht auch in docs/REZEPT-IMPORT.md.

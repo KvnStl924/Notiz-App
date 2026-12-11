@@ -75,6 +75,9 @@ nächste ganze Packung (mindestens 1). Gilt in der Zutaten-Tabelle **und** in de
 
 Bei mehreren Dosen: `3 Dosen (je 130 g)`. Kevin schickt nach und nach Fotos weiterer Packungen; die Liste wächst.
 
+**Gramm immer aufrunden:** Jede Grammangabe auf die nächsten vollen 5 g aufrunden (1–5 g → 5 g, 6–10 g → 10 g,
+0,5 g → 5 g). Gilt in Tabelle und Zubereitung. Packungsgewichte in Klammern (z. B. `1 Pck. (8 g)`) bleiben, wie sie sind.
+
 **Urheberrecht:** Zutaten und Mengen darfst du übernehmen. Die Schritte formulierst du **in eigenen Worten**
 und kürzer. Keine Einleitungen, Geschichten oder Fließtexte der Seite kopieren. Die Quelle immer angeben.
 
