@@ -40,7 +40,8 @@ describe('Umrechnung in Gramm (feste Formel)', () => {
     expect(shopAmount('3 EL', 'Öl')).toBe('3 EL (45 ml, ca. 41 g)');
     expect(shopAmount('250 ml', 'Milch')).toBe('250 ml (ca. 258 g)');
     expect(shopAmount('500 g', 'Hühnerbrühe')).toBe('500 g (ca. 500 ml)');
-    expect(shopAmount('125 g', 'Butter (weich)')).toBe('125 g (ca. 9 EL)');
+    expect(shopAmount('125 g', 'Butter (weich)')).toBe('125 g');
+    expect(shopAmount('30 g', 'Butter')).toBe('30 g (ca. 2 EL)');
     expect(shopAmount('5–6 g', 'Salz')).toBe('5–6 g (ca. ¾–1 TL)');
     expect(shopAmount('½ TL', 'Salz')).toBe('½ TL (ca. 3 g)');
     expect(shopAmount('500 g', 'Mehl')).toBe('500 g');
@@ -50,6 +51,11 @@ describe('Umrechnung in Gramm (feste Formel)', () => {
     expect(shopAmount('1 Dose', 'Mais')).toBe('1 Dose (ca. 140 g)');
     expect(shopAmount('1 Dose (70g)', 'Tomatenmark')).toBe('1 Dose (70g, ca. 4 EL)');
     expect(shopAmount('1 Prise', 'Salz')).toBe('1 Prise');
+    // Löffel nur bis 4 EL: 100 ml Wasser misst niemand mit dem Löffel ab
+    expect(shopAmount('100 ml', 'Wasser')).toBe('100 ml (ca. 100 g)');
+    expect(shopAmount('60 ml', 'Wasser')).toBe('60 ml (ca. 60 g, ca. 4 EL)');
+    expect(shopAmount('150 ml', 'Sahne')).toBe('150 ml (ca. 150 g)');
+    expect(convertInText('100 ml Wasser und 2 EL Öl dazugeben.')).toBe('100 ml (ca. 100 g) Wasser und 2 EL (30 ml, ca. 28 g) Öl dazugeben.');
     expect(convertInText('Mit 2 TL Salz würzen und 1 EL Butter zugeben, 400 g Nudeln und 3 Eier.')).toBe(
       'Mit 2 TL (ca. 12 g) Salz würzen und 1 EL (ca. 14 g) Butter zugeben, 400 g Nudeln und 3 Eier (ca. 180 g).',
     );

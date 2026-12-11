@@ -266,12 +266,15 @@ function spoonNum(n: number): string {
   return h === whole ? String(whole) : `${whole}½`;
 }
 
-/** Löffel nur für kleine Mengen sinnvoll: bis 10 EL (150 ml), ab ¼ TL. */
-const SPOON_MAX_ML = 150;
+/**
+ * Löffel nur für kleine Mengen, die man wirklich mit dem Löffel abmisst: höchstens 4 EL (ca. 60 ml), ab ¼ TL.
+ * Mehr (z. B. 100 ml Wasser = 6½ EL) misst niemand mit dem Löffel ab, dafür gibt es ml und Gramm.
+ */
+const SPOON_MAX_EL = 4;
 const SPOON_MIN_ML = 1;
 
 /**
- * Zusätzliche Angaben zu einer Menge, z. B. für „3 EL“ Öl: ["45 ml", "ca. 41 g"]; für „125 g“ Butter: ["ca. 9 EL"].
+ * Zusätzliche Angaben zu einer Menge, z. B. für „3 EL“ Öl: ["45 ml", "ca. 41 g"]; für „30 g“ Butter: ["ca. 2 EL"].
  * Was schon in der Menge steht (g, ml, Löffel), kommt nicht noch einmal dazu.
  */
 function extrasFor(amount: string, ingredient: string): string[] {
@@ -297,7 +300,7 @@ function extrasFor(amount: string, ingredient: string): string[] {
   const mls = ms.map((m) => m.ml);
   if (food?.density && !hasSpoon && mls.every((v): v is number => v !== null)) {
     const top = Math.max(...mls);
-    if (top <= SPOON_MAX_ML && Math.min(...mls) >= SPOON_MIN_ML) {
+    if (Math.round((top / 15) * 2) / 2 <= SPOON_MAX_EL && Math.min(...mls) >= SPOON_MIN_ML) {
       const unit = top < 15 ? 'TL' : 'EL';
       out.push(`ca. ${span(mls.map((v) => v / (unit === 'TL' ? 5 : 15)), spoonNum)} ${unit}`);
     }
@@ -308,7 +311,7 @@ function extrasFor(amount: string, ingredient: string): string[] {
 /**
  * Anzeige einer Menge (Zutatenliste, Lesemodus, Einkaufsliste): so wie geschrieben, dahinter in Klammern
  * die anderen Einheiten — ml (nur Flüssigkeiten), Gramm und Löffel. „3 EL“ Öl → „3 EL (45 ml, ca. 41 g)“,
- * „125 g“ Butter → „125 g (ca. 9 EL)“, „2“ Zwiebeln → „2 (ca. 200 g)“. Eine Klammer, die schon dasteht, wird ergänzt.
+ * „30 g“ Butter → „30 g (ca. 2 EL)“, „2“ Zwiebeln → „2 (ca. 200 g)“. Eine Klammer, die schon dasteht, wird ergänzt.
  */
 export function shopAmount(amount: string, ingredient: string): string {
   const extras = extrasFor(amount, ingredient);

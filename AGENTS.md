@@ -356,9 +356,9 @@ jedem Push auf GitHub Pages. Prüfen: Lauf unter Actions grün, und die Programm
   `NOTIZ_BEREICH`), niemals im Repo. Ein Test prüft, dass das Markdown dem Export der App gleicht.
 - **Mengen-Anzeige (Stand 05.12.2026)**: Was im Rezept steht, bleibt vorne; in Klammern ergänzt die App automatisch ml (nur
   Flüssigkeiten), Gramm und Löffel (`shopAmount`/`extrasFor` in `src/units.ts`), in Tabelle, Zubereitung und Einkaufsliste.
-  „3 EL“ Öl → „3 EL (45 ml, ca. 41 g)“, „125 g“ Butter → „125 g (ca. 9 EL)“, „2 Zwiebeln“ → „2 Zwiebeln (ca. 200 g)“.
+  „3 EL“ Öl → „3 EL (45 ml, ca. 41 g)“, „30 g“ Butter → „30 g (ca. 2 EL)“, „2 Zwiebeln“ → „2 Zwiebeln (ca. 200 g)“.
   Umrechnungsfaktoren: `DENSITY` (g/ml, gestrichene Löffel) und `LIQUID` in `src/foods.ts`; Lebensmittel ohne Dichte
-  (Fleisch, Gemüse, Nudeln) bekommen keine Löffel. Löffel nur bis 10 EL. Bereiche („5–6 g“) und Brüche („½ TL“) gehen.
+  (Fleisch, Gemüse, Nudeln) bekommen keine Löffel. Löffel nur bis 4 EL (ca. 60 ml), größere Mengen (z. B. 100 ml Wasser) nur in ml/Gramm. Bereiche („5–6 g“) und Brüche („½ TL“) gehen.
   Lebensmittel-Tabelle liegt jetzt in `src/foods.ts` (vorher in calories.ts).
 - **Rezepte direkt ändern** (`tools/rezept-aendern.mjs`): Markdown-Datei aus `rezepte-lesen.mjs --ordner` bearbeiten, dann
   `node tools/rezept-aendern.mjs <datei> ` (Probelauf) und mit `--schreiben` übernehmen. Schreibt nur geänderte Blöcke
