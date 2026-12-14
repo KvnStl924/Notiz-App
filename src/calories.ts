@@ -52,6 +52,9 @@ export const LABELS: Record<string, Nutrition> = {
   // ja! Tomatenmark (2-fach konzentriert, Dose 70 g), Werte je 100 g
   tomatenmark: { kj: 402, kcal: 95, fat: 1, saturated: 0.2, carbs: 15, sugar: 15, fiber: 3.1, protein: 4.8, salt: 0.6 },
   // ja! Sonnenmais supersweet (Dose 150 g, abgetropft 140 g), Werte je 100 g abgetropft
+  // REWE Beste Wahl Haltbare Sahne 15 % Fett (Packung 200 g), gilt für Sahne und Kochsahne
+  sahne: { kj: 669, kcal: 162, fat: 15, saturated: 9.8, carbs: 3.8, sugar: 3.8, fiber: 0, protein: 2.9, salt: 0.08 },
+  kochsahne: { kj: 669, kcal: 162, fat: 15, saturated: 9.8, carbs: 3.8, sugar: 3.8, fiber: 0, protein: 2.9, salt: 0.08 },
   mais: { kj: 349, kcal: 83, fat: 1.8, saturated: 0.4, carbs: 12, sugar: 6.3, fiber: 3.9, protein: 2.6, salt: 0.4 },
 };
 
@@ -76,7 +79,7 @@ const MACROS: Record<string, [fat: number, carbs: number, protein: number]> = {
   butterkeks: [12, 74, 7.5],
   kokosmilch: [18, 3, 2],
   kondensmilch: [7.5, 10, 7],
-  kochsahne: [15, 4, 3],
+  kochsahne: [15, 3.8, 2.9],
   cremefine: [9, 6, 3],
   kochcreme: [9, 6, 3],
   tzatziki: [10, 4, 4],
@@ -111,7 +114,7 @@ const MACROS: Record<string, [fat: number, carbs: number, protein: number]> = {
   margarine: [80, 0.5, 0.2],
   schmalz: [100, 0, 0],
   milch: [3.5, 4.8, 3.4],
-  sahne: [31, 3, 2.5],
+  sahne: [15, 3.8, 2.9],
   mayonnaise: [75, 2, 1],
   mayo: [75, 2, 1],
   nutella: [31, 57, 6],

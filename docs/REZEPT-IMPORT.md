@@ -72,12 +72,13 @@ nächste ganze Packung (mindestens 1). Gilt in der Zutaten-Tabelle **und** in de
 | Tomatenmark (2-fach konzentriert) | Dose 70 g | `1 Dose (70 g)` – auch wenn die Vorlage 20 g, 2 EL oder 1,5 Dosen sagt |
 | Kidney-Bohnen | kleine Dose, abgetropft 130 g | 375 g → `3 Dosen (je 130 g)` = 390 g |
 | Mais (Sonnenmais) | Dose, abgetropft 140 g | 150 g → `1 Dose (140 g)` |
+| Sahne / Kochsahne (REWE Beste Wahl Haltbare Sahne 15 %) | Packung 200 g | 100 ml → `1 Pck. (200 g)` (Schlagsahne ist etwas anderes) |
 
 Bei mehreren Dosen: `3 Dosen (je 130 g)`. Kevin schickt nach und nach Fotos weiterer Packungen; die Liste wächst.
 
 **Gramm immer aufrunden:** Jede Grammangabe auf die nächsten vollen 5 g aufrunden (1–5 g → 5 g, 6–10 g → 10 g,
 0,5 g → 5 g). Gilt in Tabelle und Zubereitung. Packungsgewichte in Klammern (z. B. `1 Pck. (8 g)`) bleiben, wie sie sind.
-**Ausnahme Pfeffer und Oregano (starke Würze):** nicht auf 5 g, sondern immer auf das nächsthöhere volle Gramm (0,5 g → 1 g, 1 g → 2 g, 3 g → 4 g). Ausgangswert ist die Menge aus dem Originalrezept.
+**Ausnahme alle Gewürze und Kräuter außer Salz:** (Pfeffer, Oregano, Paprika, Chili, Kreuzkümmel, Kräuter frisch und getrocknet, Knoblauch-/Zwiebelpulver, Zimt, Muskat …) nicht auf 5 g, sondern immer auf das nächsthöhere volle Gramm (0,5 g → 1 g, 1 g → 2 g, 1,5 g → 2 g, 3 g → 4 g). Ausgangswert ist die Menge aus dem Originalrezept. **Salz** wird normal auf 5 g aufgerundet (Kevin liebt Salz).
 
 **Urheberrecht:** Zutaten und Mengen darfst du übernehmen. Die Schritte formulierst du **in eigenen Worten**
 und kürzer. Keine Einleitungen, Geschichten oder Fließtexte der Seite kopieren. Die Quelle immer angeben.

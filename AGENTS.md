@@ -371,9 +371,9 @@ jedem Push auf GitHub Pages. Prüfen: Lauf unter Actions grün, und die Programm
   in `LABELS` (calories.ts), kcal und Packungsgewicht (abgetropft) in `FOODS` (foods.ts, 4. Wert = Dose). Danach **alle**
   Rezepte im gemeinsamen Bereich anpassen (rezepte-lesen → bearbeiten → rezept-aendern): Zutat in ganzen Packungen mit
   Gewicht, gerundet auf die nächste ganze Packung, mindestens 1 – in Tabelle und Zubereitung, z. B. `1 Dose (70 g)`,
-  `3 Dosen (je 130 g)`. Bisher: Tomatenmark Dose 70 g, Kidney-Bohnen Dose 130 g abgetropft, Mais Dose 140 g abgetropft.
+  `3 Dosen (je 130 g)`. Bisher: Tomatenmark Dose 70 g, Kidney-Bohnen Dose 130 g abgetropft, Mais Dose 140 g abgetropft, Sahne/Kochsahne Packung 200 g (`1 Pck. (200 g)`; Dosen und Pck. werden beim Portionen-Ändern nur ganz gerechnet). Schlagsahne (30 %) ist ein anderes Produkt.
   Die Liste steht auch in `docs/REZEPT-IMPORT.md` (für andere Chats). Portionen runden Dosen auf ganze Dosen.
   Produktname genau wie auf der Packung in `PRODUCTS` (foods.ts); die Einkaufsliste zeigt ihn unter der Zutat.
 - **Gramm aufrunden (Regel, 11.12.2026)**: In allen Rezepten jede Grammangabe auf volle 5 g aufrunden (1–5 → 5, 6–10 → 10,
   auch 0,5 g → 5 g), Tabelle und Zubereitung; Packungsgewichte in Klammern bleiben. Steht auch in docs/REZEPT-IMPORT.md.
-  Ausnahme Pfeffer und Oregano: immer aufs nächsthöhere volle Gramm (0,5 → 1 g, 1 → 2 g, 3 → 4 g), ausgehend vom Originalrezept.
+  Ausnahme alle Gewürze und Kräuter außer Salz: immer aufs nächsthöhere volle Gramm (0,5 → 1 g, 1 → 2 g, 3 → 4 g), ausgehend vom Originalrezept. Salz normal auf 5 g.

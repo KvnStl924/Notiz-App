@@ -38,7 +38,7 @@ const FOODS: [string, number, number?, number?][] = [
   ['butterkeks', 440],
   ['kokosmilch', 180, 0, 400],
   ['kondensmilch', 130],
-  ['kochsahne', 170],
+  ['kochsahne', 162, 200],
   ['cremefine', 120],
   ['kochcreme', 120],
   ['tzatziki', 120],
@@ -73,7 +73,7 @@ const FOODS: [string, number, number?, number?][] = [
   ['margarine', 720],
   ['schmalz', 900],
   ['milch', 64],
-  ['sahne', 310],
+  ['sahne', 162, 200],
   ['mayonnaise', 680],
   ['mayo', 680],
   ['nutella', 540],
@@ -508,6 +508,8 @@ export const PRODUCTS: Record<string, string> = {
   'kidney-bohnen': 'ja! Kidney-Bohnen rot, Dose 200 g',
   mais: 'ja! Sonnenmais supersweet, Dose 150 g',
   tomatenmark: 'ja! Tomatenmark 2-fach konzentriert, Dose 70 g',
+  sahne: 'REWE Beste Wahl Haltbare Sahne 15 % Fett, 200 g',
+  kochsahne: 'REWE Beste Wahl Haltbare Sahne 15 % Fett, 200 g',
 };
 
 /** Produkt zu einer Zutat, null wenn keins hinterlegt ist. */

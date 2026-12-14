@@ -355,12 +355,15 @@ export function convertInText(text: string): string {
 const plain = (n: number, digits: number) => n.toLocaleString('de-DE', { maximumFractionDigits: digits, useGrouping: false });
 const scaled = (n: number) => plain(n, n >= 10 ? 0 : 1);
 
+/** Einheiten, die es nur ganz gibt (Kevins Packungen). */
+const WHOLE = ['Dose', 'Pck.'];
+
 /** Menge um einen Faktor verändern (Portionen): Zahl ändert sich, Einheit und Schreibweise bleiben. */
 export function scaleAmount(amount: string, factor: number): string {
   const p = parseAmount(amount);
   if (factor === 1 || p.qty === null) return amount;
-  // Dosen gibt es nur ganz: auf ganze Dosen runden, mindestens eine
-  const f = p.unit === 'Dose' ? (n: number) => String(Math.max(1, Math.round(n))) : scaled;
+  // Dosen und Packungen gibt es nur ganz: auf ganze runden, mindestens eine
+  const f = WHOLE.includes(p.unit) ? (n: number) => String(Math.max(1, Math.round(n))) : scaled;
   const num = p.qtyHi === null ? f(p.qty * factor) : `${f(p.qty * factor)}–${f(p.qtyHi * factor)}`;
   const main = amount.replace(p.numText, num);
   // Umrechnung in Klammern („125 g (ca. 9 EL)“) mit ändern; Gewicht je Stück („1 Dose (140 g)“) bleibt
@@ -378,7 +381,7 @@ export function scaleInText(text: string, factor: number): string {
       const last = full.slice(0, offset - 1).trimEnd().split(/\s+/).pop() ?? '';
       if (unitOf(unitWord(last)).kind === 'count') return match;
     }
-    const n = unitWord(word) === 'Dose' ? scaleAmount(`${num} Dose`, factor).split(' ')[0] : scaleAmount(num, factor);
+    const n = WHOLE.includes(unitWord(word)) ? scaleAmount(`${num} ${unitWord(word)}`, factor).split(' ')[0] : scaleAmount(num, factor);
     return n + match.slice(num.length);
   });
 }
