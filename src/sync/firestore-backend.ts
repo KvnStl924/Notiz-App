@@ -3,6 +3,7 @@ import {
   collection,
   connectFirestoreEmulator,
   doc,
+  getDocFromServer,
   initializeFirestore,
   onSnapshot,
   persistentLocalCache,
@@ -62,6 +63,10 @@ export function createFirestoreBackend(cfg: FirebaseConfig, space: string, opts:
         },
         ready,
       };
+    },
+
+    async exists(name, id) {
+      return (await getDocFromServer(doc(col(name), id))).exists();
     },
 
     async commit(ops: Op[]) {

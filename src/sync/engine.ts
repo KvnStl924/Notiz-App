@@ -520,6 +520,21 @@ export class SyncEngine {
     return this.metas.has(noteId);
   }
 
+  /**
+   * Gibt es die Notiz schon (auch gelöscht)? Fragt im Zweifel direkt den Server: Nach einer Pause im Hintergrund
+   * kann der eigene Stand veraltet sein, obwohl der Status noch „online“ ist. Fehler, wenn nicht erreichbar.
+   */
+  async existsOnServer(noteId: string): Promise<boolean> {
+    if (this.knows(noteId)) return true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('Zeitüberschreitung')), 5000)));
+    try {
+      return await Promise.race([this.backend.exists('notes', noteId), timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   /** Andere Personen, die gerade in dieser Notiz sind (frisch gemeldet). */
   othersIn(noteId: string): Presence[] {
     const now = Date.now();

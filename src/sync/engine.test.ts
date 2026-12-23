@@ -44,6 +44,21 @@ describe('Live-Sync', () => {
     expect(d.notes.get(note.id)!.blocks.map((b) => b.kind)).toEqual(['heading', 'table', 'heading', 'steps']);
   });
 
+  it('erkennt ein Rezept auf dem Server, auch wenn der eigene Stand veraltet ist', async () => {
+    const s = new MemoryServer();
+    const a = await device(s, 'Kevin');
+    const b = await device(s, 'Isabelle');
+    b.backend.offline = true; // im Hintergrund: bekommt nichts mit
+    const r = newRecipe();
+    a.notes.save(r);
+    await settle();
+    await expect(b.engine.existsOnServer(r.id)).rejects.toThrow(); // offline: nicht raten
+    b.backend.offline = false;
+    expect(b.engine.knows(r.id)).toBe(false);
+    expect(await b.engine.existsOnServer(r.id)).toBe(true);
+    expect(await b.engine.existsOnServer('gibtsnicht')).toBe(false);
+  });
+
   it('neue Notiz und Änderungen erscheinen beim anderen Gerät', async () => {
     const s = new MemoryServer();
     const a = await device(s, 'Kevin');

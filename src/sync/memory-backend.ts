@@ -32,6 +32,11 @@ export class MemoryBackend implements Backend {
     return { unsubscribe: () => this.server.subs.delete(sub), ready };
   }
 
+  async exists(collection: string, id: string): Promise<boolean> {
+    if (this.offline) throw new Error('offline');
+    return this.server.docs.has(`${collection}/${id}`);
+  }
+
   async commit(ops: Op[]): Promise<void> {
     if (this.offline) {
       this.pending.push(ops); // wie der Offline-Cache von Firestore: später nachholen

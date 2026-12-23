@@ -377,3 +377,5 @@ jedem Push auf GitHub Pages. Prüfen: Lauf unter Actions grün, und die Programm
 - **Gramm aufrunden (Regel, 11.12.2026)**: In allen Rezepten jede Grammangabe auf volle 5 g aufrunden (1–5 → 5, 6–10 → 10,
   auch 0,5 g → 5 g), Tabelle und Zubereitung; Packungsgewichte in Klammern bleiben. Steht auch in docs/REZEPT-IMPORT.md.
   Ausnahme alle Gewürze und Kräuter außer Salz: immer aufs nächsthöhere volle Gramm (0,5 → 1 g, 1 → 2 g, 3 → 4 g), ausgehend vom Originalrezept. Salz normal auf 5 g.
+- **Rezept-Eingang überschreibt nichts (23.12.2026)**: Vor dem Anlegen fragt `inbox.check` über `engine.existsOnServer` direkt den
+  Server, ob es das Rezept schon gibt (der lokale Stand kann nach einer Hintergrundpause veraltet sein). Nicht erreichbar → später erneut.

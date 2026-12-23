@@ -264,7 +264,15 @@ class Inbox {
       for (const row of rows) {
         const note = await noteFromRow(row);
         if (!note) continue;
-        const known = this.saved.imported.includes(note.id) || store.get(note.id) || sync.engine?.knows(note.id);
+        let known = this.saved.imported.includes(note.id) || !!store.get(note.id);
+        if (!known && sync.engine) {
+          // Sonst würde eine Tabellenzeile ein Rezept überschreiben, das inzwischen schon angepasst wurde
+          try {
+            known = await sync.engine.existsOnServer(note.id);
+          } catch {
+            continue; // Server nicht erreichbar: bei der nächsten Prüfung noch einmal
+          }
+        }
         if (!known) {
           store.save(note);
           const n = (this.notice = { id: note.id, title: note.title });
