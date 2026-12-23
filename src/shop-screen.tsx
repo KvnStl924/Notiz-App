@@ -71,6 +71,8 @@ export function ShopScreen() {
   const items = useShopping();
   const { scrolled, onScroll } = useScrolled();
   const [confirmClear, setConfirmClear] = useState(false);
+  /** Rezept (Abschnitt), dessen Zutaten nach Rückfrage gelöscht werden sollen */
+  const [confirmGroup, setConfirmGroup] = useState<{ key: string; title: string; recipe: boolean } | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
 
   // Beim Verlassen leere eigene Einträge entfernen
@@ -160,8 +162,16 @@ export function ShopScreen() {
                   {g.recipe && <Utensils size={15} />}
                   {g.title}
                 </span>
-                <span>
+                <span class="shop-head-side">
                   {g.items.filter(isDone).length}/{g.items.length}
+                  <button
+                    class="shop-head-del"
+                    aria-label={`${g.title} aus der Einkaufsliste löschen`}
+                    title="Nur diesen Abschnitt löschen"
+                    onClick={() => setConfirmGroup({ key: g.key, title: g.title, recipe: g.recipe })}
+                  >
+                    <Trash2 size={18} />
+                  </button>
                 </span>
               </header>
               <div class="group glass">
@@ -175,6 +185,23 @@ export function ShopScreen() {
         {items.length > 0 && <p class="section-footer">Zuhause = habe ich schon. Gekauft = im Laden erledigt. Nach links wischen zum Löschen.</p>}
       </div>
 
+      {confirmGroup && (
+        <Sheet
+          title={
+            confirmGroup.recipe
+              ? `Die Zutaten von „${confirmGroup.title}“ werden von der Einkaufsliste gelöscht. Das Rezept bleibt.`
+              : 'Alle eigenen Einträge werden von der Einkaufsliste gelöscht.'
+          }
+          actions={[
+            {
+              label: confirmGroup.recipe ? 'Rezept von der Liste löschen' : 'Eigene Einträge löschen',
+              destructive: true,
+              onSelect: () => shop.removeWhere((i) => (i.recipeId ?? '_own') === confirmGroup.key),
+            },
+          ]}
+          onClose={() => setConfirmGroup(null)}
+        />
+      )}
       {confirmClear && (
         <Sheet
           title="Die ganze Einkaufsliste wird gelöscht."

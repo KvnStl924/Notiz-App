@@ -379,3 +379,4 @@ jedem Push auf GitHub Pages. Prüfen: Lauf unter Actions grün, und die Programm
   Ausnahme alle Gewürze und Kräuter außer Salz: immer aufs nächsthöhere volle Gramm (0,5 → 1 g, 1 → 2 g, 3 → 4 g), ausgehend vom Originalrezept. Salz normal auf 5 g.
 - **Rezept-Eingang überschreibt nichts (23.12.2026)**: Vor dem Anlegen fragt `inbox.check` über `engine.existsOnServer` direkt den
   Server, ob es das Rezept schon gibt (der lokale Stand kann nach einer Hintergrundpause veraltet sein). Nicht erreichbar → später erneut.
+- **Einkaufsliste je Rezept löschen (23.12.2026)**: Papierkorb in jeder Abschnitts-Kopfzeile (`.shop-head-del`) mit Rückfrage; „Liste leeren“ oben bleibt.

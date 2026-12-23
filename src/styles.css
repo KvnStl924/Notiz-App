@@ -1000,9 +1000,29 @@ svg {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  margin-right: 12px;
+  overflow-wrap: anywhere; /* lange Rezeptnamen umbrechen statt abschneiden */
+}
+.shop-head-title svg {
+  flex-shrink: 0;
+}
+.shop-head-side {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+/* Große Tippfläche (44 px), ohne die Kopfzeile höher zu machen */
+.shop-head-del {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -12px -12px -12px 0;
+  color: var(--red);
+}
+.shop-head-del:active {
+  opacity: 0.4;
 }
 .row-wrap.shop-wrap + .row-wrap.shop-wrap::before {
   left: 16px;
