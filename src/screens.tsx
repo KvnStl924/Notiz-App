@@ -7,6 +7,7 @@ import {
   Check,
   ChevronRight,
   CircleMinus,
+  Clock,
   ClipboardPaste,
   Inbox,
   Copy,
@@ -17,6 +18,7 @@ import {
   ListOrdered,
   Minus,
   Plus,
+  Scale,
   Search,
   ShoppingCart,
   Table2,
@@ -37,6 +39,28 @@ import { convertInText, nameColumn, scaleAmount, scaleInText, shopAmount } from 
 import { sortByAisle } from './foods';
 import { estimateCalories } from './calories';
 import { ingredientsOf } from './shopping';
+import { cookTime, isTimeBlock, setCookTime, totalWeight, weightText } from './recipe-info';
+
+/** Ganz oben im Rezept: Kochzeit und Gesamtgewicht aller Zutaten (mit den gerade gewählten Portionen). */
+function InfoRow(props: { note: Note; factor: number }) {
+  const time = cookTime(props.note);
+  const { grams } = totalWeight(ingredientsOf(props.note).map((g) => ({ name: g.name, amount: scaleAmount(g.amount, props.factor) })));
+  if (!time && !grams) return null;
+  return (
+    <div class="recipe-info">
+      {time && (
+        <span>
+          <Clock size={17} /> Kochzeit <b>{time}</b>
+        </span>
+      )}
+      {grams > 0 && (
+        <span>
+          <Scale size={17} /> Gesamtgewicht <b>{weightText(grams)}</b>
+        </span>
+      )}
+    </div>
+  );
+}
 
 /** Kalorien des ganzen Gerichts (mit den gerade gewählten Portionen), grob geschätzt. */
 function CalorieRow(props: { note: Note; factor: number }) {
@@ -44,6 +68,7 @@ function CalorieRow(props: { note: Note; factor: number }) {
   if (rows.length === 0) return null;
   const { kcal, fat, carbs, protein, kcalOnly, unknown, noWeight } = estimateCalories(rows);
   const rounded = Math.round(kcal / 10) * 10;
+  const notWeighed = totalWeight(rows).missing.filter((n) => !noWeight.includes(n));
   const grams = (g: number) => `ca. ${Math.round(g).toLocaleString('de-DE')} g`;
   return (
     <div class="kcal">
@@ -76,6 +101,7 @@ function CalorieRow(props: { note: Note; factor: number }) {
           Ohne Gewicht: {noWeight.join(', ')}. Gewicht in Klammern hinter die Menge schreiben, z. B. „1 Dose (140 g)“.
         </p>
       )}
+      {notWeighed.length > 0 && <p class="kcal-missing">Nicht im Gesamtgewicht: {notWeighed.join(', ')}.</p>}
     </div>
   );
 }
@@ -518,6 +544,7 @@ export function EditorScreen(props: {
 
         {note.type === 'recipe' && readOnly && (
           <>
+            <InfoRow note={note} factor={factor} />
             <div class="meta-row" style={{ marginBottom: '12px' }}>
               <span>Portionen</span>
               <div class="stepper glass">
@@ -537,6 +564,22 @@ export function EditorScreen(props: {
               {onList && <Check size={20} strokeWidth={2.6} style={{ marginLeft: 'auto', color: 'var(--green)' }} />}
             </button>
           </>
+        )}
+        {note.type === 'recipe' && !readOnly && (
+          <label class="meta-row">
+            <span>Kochzeit</span>
+            <input
+              class="time-input"
+              value={cookTime(note)}
+              placeholder="z. B. 40 Min."
+              enterKeyHint="done"
+              onChange={(e) => {
+                setCookTime(note, e.currentTarget.value);
+                update();
+              }}
+              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+            />
+          </label>
         )}
         {note.type === 'recipe' && !readOnly && (
           <div class="meta-row">
@@ -576,6 +619,7 @@ export function EditorScreen(props: {
         )}
 
         {note.blocks.map((b, i) => {
+          if (note.type === 'recipe' && isTimeBlock(b)) return null; // steht schon oben
           const who = others.find((p) => p.blockId === b.id);
           return (
           <div

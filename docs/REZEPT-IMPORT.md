@@ -28,6 +28,8 @@ portionen: 4
 ---
 # Spaghetti Carbonara
 
+Kochzeit: 25 Min.
+
 ## Zutaten
 | Menge | Zutat |
 |---|---|
@@ -49,6 +51,8 @@ Quelle: https://beispiel.de/carbonara
 **Regeln**
 - **Kopf:** `typ: rezept` und `portionen: <Zahl>`. Ohne Kopf und ohne Portionen legt die App 4 Portionen an.
 - **Titel:** genau eine Zeile `# Titel` (kurz, ohne „Rezept für …“).
+- **Kochzeit:** eine eigene Zeile direkt unter dem Titel, z. B. `Kochzeit: 40 Min.` oder `Kochzeit: 1 Std. 10 Min.` (gesamt, mit
+  Schneiden, Backen und Ruhezeit). Das Gesamtgewicht rechnet die App selbst aus, nicht hinschreiben.
 - **Zutaten:** **genau eine** Tabelle direkt unter der Überschrift `## Zutaten`, mit den Spaltenköpfen
   **`Menge | Zutat`** (genau so geschrieben, sonst findet die Einkaufsliste die Spalten nicht).
   - Eine Zutat pro Zeile. Die Spalte „Zutat“ darf nie leer sein, sonst fehlt sie in der Einkaufsliste.

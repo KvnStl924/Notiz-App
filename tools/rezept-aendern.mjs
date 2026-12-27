@@ -126,13 +126,36 @@ const shape = (b) => {
 };
 
 /**
- * Plant die Änderung: Blöcke an derselben Stelle und von derselben Art behalten ihre id; nur geänderte werden
+ * Ordnet neue Blöcke den alten zu (gleiche Reihenfolge, gleiche Art, am liebsten gleicher Inhalt), auch wenn vorne
+ * oder in der Mitte etwas dazukommt. Ergebnis: je neuem Block der alte Block oder null.
+ */
+function align(old, next) {
+  const score = (a, b) => (a.kind !== b.kind ? 0 : shape(a) === shape(b) ? 3 : 2);
+  const m = Array.from({ length: old.length + 1 }, () => Array(next.length + 1).fill(0));
+  for (let i = old.length - 1; i >= 0; i--)
+    for (let j = next.length - 1; j >= 0; j--) {
+      const s = score(old[i], next[j]);
+      m[i][j] = Math.max(m[i + 1][j], m[i][j + 1], s ? s + m[i + 1][j + 1] : 0);
+    }
+  const out = Array(next.length).fill(null);
+  for (let i = 0, j = 0; i < old.length && j < next.length; ) {
+    const s = score(old[i], next[j]);
+    if (s && m[i][j] === s + m[i + 1][j + 1]) out[j++] = old[i++];
+    else if (m[i][j] === m[i + 1][j]) i++;
+    else j++;
+  }
+  return out;
+}
+
+/**
+ * Plant die Änderung: Zugeordnete Blöcke behalten ihre id; nur geänderte werden
  * geschrieben, weggefallene gelöscht. Ergebnis: { blocks (mit ids), write: [...], remove: [...] }.
  */
 export function plan(current, next) {
+  const match = align(current.blocks, next.blocks);
   const blocks = next.blocks.map((b, i) => {
-    const old = current.blocks[i];
-    if (!old || old.kind !== b.kind) {
+    const old = match[i];
+    if (!old) {
       const fresh = { ...b, id: newId() };
       if (b.kind === 'checklist') fresh.items = b.items.map((it) => ({ id: newId(), ...it }));
       return fresh;

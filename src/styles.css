@@ -489,6 +489,35 @@ svg {
   color: var(--label-2);
   font-size: 15px;
 }
+.recipe-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 8px 4px 14px;
+  color: var(--label-2);
+  font-size: 15px;
+}
+.recipe-info span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.recipe-info b {
+  font-weight: 500;
+  color: var(--label);
+}
+.time-input {
+  width: 150px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--fill, rgba(120, 120, 128, 0.24));
+  color: var(--label);
+  font: inherit;
+  font-size: 16px; /* kleiner würde iOS beim Antippen zoomen */
+  text-align: right;
+}
 .kcal {
   margin: 0 0 18px;
 }

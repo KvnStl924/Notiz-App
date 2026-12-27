@@ -51,4 +51,12 @@ describe('Schreib-Programm für den gemeinsamen Bereich', () => {
     // Kochfortschritt bleibt, solange die Zahl der Schritte gleich ist
     expect((p.write[0] as { done?: boolean[] }).done).toEqual([true]);
   });
+  it('neue Zeile ganz vorne: alle anderen Blöcke bleiben unangetastet', () => {
+    const blocks = [mk.heading('Zutaten'), mk.table(['Menge', 'Zutat'], [['1', 'Ei']]), mk.heading('Zubereitung'), mk.steps(['Kochen.']), mk.text('Tipp: Salat')];
+    const next = [{ kind: 'text', text: 'Kochzeit: 10 Min.' }, ...blocks.map(({ id: _, ...b }) => b)];
+    const p = plan({ blocks }, { blocks: next as never });
+    expect(p.blocks.slice(1).map((b) => b.id)).toEqual(blocks.map((b) => b.id));
+    expect(p.write).toHaveLength(1);
+    expect(p.remove).toEqual([]);
+  });
 });

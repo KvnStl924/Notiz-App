@@ -380,3 +380,6 @@ jedem Push auf GitHub Pages. Prüfen: Lauf unter Actions grün, und die Programm
 - **Rezept-Eingang überschreibt nichts (23.12.2026)**: Vor dem Anlegen fragt `inbox.check` über `engine.existsOnServer` direkt den
   Server, ob es das Rezept schon gibt (der lokale Stand kann nach einer Hintergrundpause veraltet sein). Nicht erreichbar → später erneut.
 - **Einkaufsliste je Rezept löschen (23.12.2026)**: Papierkorb in jeder Abschnitts-Kopfzeile (`.shop-head-del`) mit Rückfrage; „Liste leeren“ oben bleibt.
+- **Kochzeit und Gesamtgewicht (27.12.2026)**: `src/recipe-info.ts`, Anzeige `InfoRow` in `src/screens.tsx`. Kochzeit = Textblock
+  „Kochzeit: …“ (kein neues Datenfeld; im Rezept ausgeblendet, beim Bearbeiten eigenes Feld). Gewicht = Summe der rohen Zutaten.
+  `tools/rezept-aendern.mjs` ordnet Blöcke jetzt auch zu, wenn vorne etwas dazukommt.

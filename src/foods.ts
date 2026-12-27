@@ -97,6 +97,8 @@ const FOODS: [string, number, number?, number?][] = [
   ['nudeln', 355],
   ['spaghetti', 355],
   ['penne', 355],
+  ['rigatoni', 355],
+  ['spirelli', 355],
   ['fusilli', 355],
   ['tagliatelle', 355],
   ['makkaroni', 355],
@@ -461,7 +463,7 @@ const AISLE_KEYS: string[][] = [
     'emmentaler', 'cheddar', 'käse', 'eigelb', 'eiweiß', '=eier', '=ei', 'butter', 'margarine', 'schmalz', 'milch', 'sahne', 'tzatziki',
     'zaziki', 'hummus', 'tofu', 'gnocchi', 'blätterteig', 'pizzateig', 'teig', 'hefe'],
   // Nudeln, Reis & Konserven
-  ['reisnudeln', 'reis', 'nudeln', 'spaghetti', 'penne', 'fusilli', 'tagliatelle', 'makkaroni', 'lasagne', 'pasta', 'couscous',
+  ['reisnudeln', 'reis', 'nudeln', 'spaghetti', 'penne', 'rigatoni', 'spirelli', 'fusilli', 'tagliatelle', 'makkaroni', 'lasagne', 'pasta', 'couscous',
     'bulgur', 'quinoa', 'grüne bohnen', 'kidney-bohnen', 'kidney', 'bohnen', 'kichererbsen', 'erbsen', 'linsen', 'mais',
     'tomatenmark', 'passierte', 'passata', 'kokosmilch', 'kondensmilch', 'thunfisch', 'oliven', 'sauerkraut'],
   // Öl, Saucen & Gewürze

@@ -134,6 +134,8 @@ const MACROS: Record<string, [fat: number, carbs: number, protein: number]> = {
   nudeln: [1.5, 71, 12],
   spaghetti: [1.5, 71, 12],
   penne: [1.5, 71, 12],
+  rigatoni: [1.5, 71, 12],
+  spirelli: [1.5, 71, 12],
   fusilli: [1.5, 71, 12],
   tagliatelle: [1.5, 71, 12],
   makkaroni: [1.5, 71, 12],
