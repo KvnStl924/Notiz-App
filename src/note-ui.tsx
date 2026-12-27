@@ -9,7 +9,7 @@ import { applyFormat, type Format } from './rich-ui';
 import { COLORS, colorCss, stripRich, type Color } from './rich';
 import { sectionBlocks, shoppable } from './note-shop';
 import { store } from './store';
-import { AutoText, type MenuItem, Sheet } from './ui';
+import { AutoText, BlockMenu, type MenuItem, Sheet } from './ui';
 
 /* ───────── Übersicht ───────── */
 
@@ -296,6 +296,7 @@ export function ImageView(props: {
           <div class="photo-wait">{failed ? 'Foto noch nicht da, wird weiter versucht …' : 'Foto wird geladen …'}</div>
         )}
         {(!props.readOnly || b.caption) && (
+          <div class="add-row">
           <AutoText
             class="photo-cap"
             value={b.caption}
@@ -306,6 +307,8 @@ export function ImageView(props: {
               props.update();
             }}
           />
+          <BlockMenu />
+          </div>
         )}
       </div>
       {open && src && createPortal(

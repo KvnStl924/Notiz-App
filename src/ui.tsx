@@ -5,6 +5,10 @@ import { Check } from 'lucide-preact';
 /** Gilt für alle Textfelder darunter: nur lesen (Rezept im Lesemodus). */
 export const ReadOnlyCtx = createContext(false);
 
+/** Menü-Knopf („…“) des Blocks. Karten zeigen ihn in ihrer untersten Zeile, Text und Überschrift daneben. */
+export const BlockMenuCtx = createContext<ComponentChildren>(null);
+export const BlockMenu = () => <>{useContext(BlockMenuCtx)}</>;
+
 /** Textfeld, das mit dem Inhalt wächst. Nutzt das echte iOS-Textfeld (Tastatur, Lupe, Rechtschreibung). */
 export function AutoText(props: {
   value: string;

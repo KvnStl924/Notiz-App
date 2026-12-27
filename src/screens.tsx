@@ -46,7 +46,7 @@ import { ImportPanel } from './import-ui';
 import { InboxPanel } from './inbox-ui';
 import { TrashPanel } from './trash-ui';
 import { personColor } from './sync-ui';
-import { AutoText, Menu, type MenuItem, ReadOnlyCtx, Sheet, SwipeRow, Toast, useScrolled } from './ui';
+import { AutoText, BlockMenu, BlockMenuCtx, Menu, type MenuItem, ReadOnlyCtx, Sheet, SwipeRow, Toast, useScrolled } from './ui';
 import { convertInText, nameColumn, scaleAmount, scaleInText, shopAmount } from './units';
 import { sortByAisle } from './foods';
 import { estimateCalories } from './calories';
@@ -848,9 +848,22 @@ export function EditorScreen(props: {
         {note.blocks.map((b, i) => {
           if (note.type === 'recipe' && isTimeBlock(b)) return null; // steht schon oben
           const who = others.find((p) => p.blockId === b.id);
+          // Bei einer leeren Notiz gibt es noch nichts zu tun
+          const blank = note.blocks.length === 1 && b.kind === 'text' && !b.text.trim();
+          const more = !readOnly && !blank && (
+            <button
+              class="block-more"
+              onMouseDown={(e) => e.preventDefault()} // Tastatur bleibt offen
+              onClick={(e) => blockMenu(e as unknown as MouseEvent, i)}
+              aria-label="Optionen"
+            >
+              <Ellipsis size={19} />
+            </button>
+          );
+          const inline = b.kind === 'text' || b.kind === 'heading';
           return (
           <div
-            class={'block' + (who ? ' remote' : '')}
+            class={'block' + (inline ? ' inline' : '') + (who ? ' remote' : '')}
             key={b.id}
             data-block={b.id}
             style={who ? ({ '--pc': personColor(who.name) } as Record<string, string>) : undefined}
@@ -862,6 +875,7 @@ export function EditorScreen(props: {
           >
             {who && <span class="who">{who.name}</span>}
             <div class="block-body">
+              <BlockMenuCtx.Provider value={more}>
               <BlockView
                 block={b}
                 note={note}
@@ -882,10 +896,9 @@ export function EditorScreen(props: {
                   update();
                 }}
               />
+              </BlockMenuCtx.Provider>
             </div>
-            <button class="block-more glass" onClick={(e) => blockMenu(e as unknown as MouseEvent, i)} aria-label="Block-Optionen">
-              <Ellipsis size={20} />
-            </button>
+            {inline && more}
           </div>
           );
         })}
@@ -1087,6 +1100,7 @@ function StepsView(props: { b: Of<'steps'>; focus: boolean; update: () => void }
             />
           </div>
         ))}
+        <div class="add-row">
         <button
           class="add-line"
           onClick={() => {
@@ -1098,6 +1112,8 @@ function StepsView(props: { b: Of<'steps'>; focus: boolean; update: () => void }
         >
           <Plus size={20} /> Schritt
         </button>
+        <BlockMenu />
+        </div>
       </div>
       {anyDone && (
         <button
@@ -1212,7 +1228,7 @@ function TableView(props: { b: Of<'table'>; update: () => void; ask: (a: Ask) =>
           )}
         </div>
       </div>
-      <div class="tbl-actions">
+      <div class="add-row">
         <button
           class="add-line"
           onClick={() => {
@@ -1232,6 +1248,7 @@ function TableView(props: { b: Of<'table'>; update: () => void; ask: (a: Ask) =>
         >
           <Plus size={20} /> Spalte
         </button>
+        <BlockMenu />
       </div>
     </div>
   );

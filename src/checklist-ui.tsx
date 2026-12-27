@@ -3,7 +3,7 @@ import { GripVertical, Plus } from 'lucide-preact';
 import { type Block, type CheckItem, mk } from './model';
 import { MarkBadge } from './note-ui';
 import { fieldOf, focusField, RichText } from './rich-ui';
-import { AutoText, CheckCircle, ReadOnlyCtx } from './ui';
+import { AutoText, BlockMenu, CheckCircle, ReadOnlyCtx } from './ui';
 
 type Checklist = Extract<Block, { kind: 'checklist' }>;
 
@@ -137,9 +137,12 @@ export function ChecklistView(props: {
   return (
     <div class="card glass" ref={box}>
       {open.map(row)}
-      <button class="add-line" onClick={() => insertAfter(open[open.length - 1] ?? null, [''])}>
-        <Plus size={20} /> Eintrag
-      </button>
+      <div class="add-row">
+        <button class="add-line" onClick={() => insertAfter(open[open.length - 1] ?? null, [''])}>
+          <Plus size={20} /> Eintrag
+        </button>
+        <BlockMenu />
+      </div>
       {done.length > 0 && (
         <>
           <div class="done-head">

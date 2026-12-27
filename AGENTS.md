@@ -394,3 +394,4 @@ jedem Push auf GitHub Pages. Prüfen: Lauf unter Actions grün, und die Programm
     nirgends mehr gebraucht wird (`image-ref.ts`, Papierkorb).
   - Einkaufsliste: `src/note-shop.ts` (`sendToShop`, `markInNote`, `toggleInNote`); `ShopItem.refBlock/refItem` zeigt auf den Eintrag,
     `CheckItem.mark` bzw. `Table.marks` merkt sich „Gekauft“/„Zuhause“. Freier Text wird beim Schicken zur Checkliste.
+- **Block-Menü „…“** ist immer sichtbar: `BlockMenuCtx`/`BlockMenu` (`src/ui.tsx`), in Karten in der untersten Zeile (`.add-row`), bei Text und Überschrift daneben.
