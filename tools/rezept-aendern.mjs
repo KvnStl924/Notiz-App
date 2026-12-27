@@ -163,7 +163,7 @@ export function plan(current, next) {
     // Felder, die Markdown nicht kennt (z. B. Kochfortschritt „done“ bei Schritten), bleiben erhalten
     const merged = { ...old, ...b, id: old.id };
     if (b.kind === 'steps' && Array.isArray(old.done) && old.done.length !== b.steps.length) delete merged.done;
-    if (b.kind === 'checklist') merged.items = b.items.map((it, j) => ({ id: old.items?.[j]?.id ?? newId(), ...it }));
+    if (b.kind === 'checklist') merged.items = b.items.map((it, j) => ({ id: newId(), ...old.items?.[j], ...it }));
     return merged;
   });
   const before = new Map(current.blocks.map((b) => [b.id, b]));
@@ -234,6 +234,9 @@ async function main() {
           title: next.title,
           type: next.type,
           servings: next.servings,
+          // kennt die Markdown-Datei nicht, darf aber nicht verloren gehen
+          ...(metas.get(next.id)?.pinned && { pinned: true }),
+          ...(metas.get(next.id)?.folder && { folder: metas.get(next.id).folder }),
           order: p.blocks.map((b) => b.id),
           updatedAt: now + p.write.length,
           by: 'claude',

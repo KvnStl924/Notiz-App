@@ -2,6 +2,7 @@ import '@fontsource-variable/inter';
 import { render } from 'preact';
 import { App } from './app';
 import { inbox } from './inbox';
+import { startImageSync } from './images';
 import { sync } from './sync/manager';
 import { keepScreenOn } from './wake-lock';
 import './styles.css';
@@ -76,6 +77,7 @@ function lockPortrait() {
 
 render(<App />, document.getElementById('app')!);
 lockPortrait();
+startImageSync();
 void sync.init();
 inbox.start();
 keepScreenOn();

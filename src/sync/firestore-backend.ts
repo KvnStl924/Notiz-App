@@ -8,6 +8,8 @@ import {
   onSnapshot,
   persistentLocalCache,
   persistentMultipleTabManager,
+  query,
+  where,
   writeBatch,
 } from 'firebase/firestore';
 import type { Backend, Change, Data, Listener, Op } from './backend';
@@ -41,7 +43,8 @@ export function createFirestoreBackend(cfg: FirebaseConfig, space: string, opts:
       const ready = new Promise<void>((r) => (resolve = r));
       const timer = setTimeout(resolve, 4000); // offline: nicht ewig auf den Server warten
       const unsub = onSnapshot(
-        col(name),
+        // Fotos liegen ohne `rev` bei den Blöcken und sollen hier nicht mitkommen
+        name === 'blocks' ? query(col(name), where('rev', '>', 0)) : col(name),
         { includeMetadataChanges: true },
         (snap) => {
           const changes: Change[] = snap.docChanges({ includeMetadataChanges: false }).map((ch) => ({
@@ -65,8 +68,8 @@ export function createFirestoreBackend(cfg: FirebaseConfig, space: string, opts:
       };
     },
 
-    async exists(name, id) {
-      return (await getDocFromServer(doc(col(name), id))).exists();
+    async get(name, id) {
+      return ((await getDocFromServer(doc(col(name), id))).data() as Data | undefined) ?? null;
     },
 
     async commit(ops: Op[]) {

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { House, Plus, ShoppingBasket, ShoppingCart, Trash2, Utensils } from 'lucide-preact';
+import { FileText, House, Plus, ShoppingBasket, ShoppingCart, Trash2, Utensils } from 'lucide-preact';
 import { isDone, type ShopItem } from './model';
 import { shop, store, useShopping } from './store';
 import { productOf, sortByAisle } from './foods';
+import { markInNote } from './note-shop';
 import { AutoText, Sheet, SwipeRow, useScrolled } from './ui';
 
 function Pill(props: { active: boolean; tone: 'home' | 'bought'; icon: ComponentChildren; onClick: () => void; children: string }) {
@@ -27,6 +28,7 @@ function Row(props: { item: ShopItem; focus: boolean }) {
   const toggle = (k: 'home' | 'bought') => {
     item[k] = !item[k];
     shop.save(item);
+    markInNote(store, item); // Haken auch in der Notiz zeigen
   };
   return (
     <SwipeRow class={'shop-wrap' + (isDone(item) ? ' done' : '')} onDelete={() => shop.remove(item.id)}>
@@ -159,7 +161,7 @@ export function ShopScreen() {
             <section key={g.key}>
               <header class="shop-head">
                 <span class="shop-head-title">
-                  {g.recipe && <Utensils size={15} />}
+                  {g.recipe && (store.get(g.key)?.type === 'note' ? <FileText size={15} /> : <Utensils size={15} />)}
                   {g.title}
                 </span>
                 <span class="shop-head-side">
@@ -189,12 +191,14 @@ export function ShopScreen() {
         <Sheet
           title={
             confirmGroup.recipe
-              ? `Die Zutaten von „${confirmGroup.title}“ werden von der Einkaufsliste gelöscht. Das Rezept bleibt.`
+              ? store.get(confirmGroup.key)?.type === 'note'
+                ? `Die Einträge aus „${confirmGroup.title}“ werden von der Einkaufsliste gelöscht. Die Notiz bleibt.`
+                : `Die Zutaten von „${confirmGroup.title}“ werden von der Einkaufsliste gelöscht. Das Rezept bleibt.`
               : 'Alle eigenen Einträge werden von der Einkaufsliste gelöscht.'
           }
           actions={[
             {
-              label: confirmGroup.recipe ? 'Rezept von der Liste löschen' : 'Eigene Einträge löschen',
+              label: confirmGroup.recipe ? 'Von der Liste löschen' : 'Eigene Einträge löschen',
               destructive: true,
               onSelect: () => shop.removeWhere((i) => (i.recipeId ?? '_own') === confirmGroup.key),
             },

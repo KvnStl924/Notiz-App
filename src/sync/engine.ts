@@ -39,6 +39,8 @@ interface MetaDoc extends Data {
   order: string[];
   updatedAt: number;
   deleted?: boolean;
+  pinned?: boolean;
+  folder?: string;
   by: string;
 }
 interface BlockDoc extends Data {
@@ -248,7 +250,16 @@ export class SyncEngine {
     }
     const order = note.blocks.map((b) => b.id);
     const ts = Date.parse(note.updatedAt);
-    const meta: MetaDoc = { title: note.title, type: note.type, servings: note.servings, order, updatedAt: ts, by: this.me.clientId };
+    const meta: MetaDoc = {
+      title: note.title,
+      type: note.type,
+      servings: note.servings,
+      order,
+      updatedAt: ts,
+      by: this.me.clientId,
+      ...(note.pinned && { pinned: true }),
+      ...(note.folder && { folder: note.folder }),
+    };
     ops.push({ type: 'set', collection: 'notes', id, data: meta });
     this.metas.set(id, meta);
     this.knownOrder.set(id, order);
@@ -366,6 +377,9 @@ export class SyncEngine {
       blocks: out,
       updatedAt: takeMeta ? new Date(meta.updatedAt).toISOString() : local!.updatedAt,
     };
+    const from = takeMeta ? meta : local!;
+    if (from.pinned) next.pinned = true;
+    if (from.folder) next.folder = from.folder;
 
     for (const [id, rd] of takenRemote) {
       this.knownRev.set(id, rd.rev);
@@ -422,6 +436,8 @@ export class SyncEngine {
       home: i.home,
       bought: i.bought,
       addedAt: i.addedAt,
+      ...(i.refBlock && { refBlock: i.refBlock }),
+      ...(i.refItem && { refItem: i.refItem }),
       rev: i.rev ?? this.nextRev(),
       deleted: false,
       by: this.me.clientId,
@@ -465,6 +481,8 @@ export class SyncEngine {
           home: !!d.home,
           bought: !!d.bought,
           addedAt: d.addedAt as string,
+          ...(d.refBlock ? { refBlock: d.refBlock as string } : {}),
+          ...(d.refItem ? { refItem: d.refItem as string } : {}),
           rev,
         });
       }
@@ -515,6 +533,24 @@ export class SyncEngine {
     }
   }
 
+  /**
+   * Fotos liegen als eigene Dokumente bei den Blöcken, aber ohne `rev`: So lädt sie der Live-Abgleich nicht mit,
+   * sondern jedes Gerät holt sie erst, wenn sie angezeigt werden.
+   */
+  putDocs(docs: { id: string; data: Data }[]): Promise<void> {
+    return this.backend.commit(docs.map((d) => ({ type: 'set', collection: 'blocks', ...d })));
+  }
+  deleteDocs(ids: string[]): Promise<void> {
+    return this.backend.commit(ids.map((id) => ({ type: 'delete', collection: 'blocks', id })));
+  }
+  getDoc(id: string): Promise<Data | null> {
+    return this.backend.get('blocks', id);
+  }
+  /** Wurde die Notiz im gemeinsamen Bereich gelöscht? */
+  isDeleted(noteId: string): boolean {
+    return this.metas.get(noteId)?.deleted === true;
+  }
+
   /** Kennt der gemeinsame Bereich diese Notiz schon (auch wenn sie inzwischen gelöscht wurde)? */
   knows(noteId: string): boolean {
     return this.metas.has(noteId);
@@ -529,7 +565,7 @@ export class SyncEngine {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('Zeitüberschreitung')), 5000)));
     try {
-      return await Promise.race([this.backend.exists('notes', noteId), timeout]);
+      return await Promise.race([this.backend.get('notes', noteId).then((d) => d !== null), timeout]);
     } finally {
       clearTimeout(timer);
     }

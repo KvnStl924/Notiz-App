@@ -32,9 +32,9 @@ export class MemoryBackend implements Backend {
     return { unsubscribe: () => this.server.subs.delete(sub), ready };
   }
 
-  async exists(collection: string, id: string): Promise<boolean> {
+  async get(collection: string, id: string): Promise<Data | null> {
     if (this.offline) throw new Error('offline');
-    return this.server.docs.has(`${collection}/${id}`);
+    return structuredClone(this.server.docs.get(`${collection}/${id}`)) ?? null;
   }
 
   async commit(ops: Op[]): Promise<void> {

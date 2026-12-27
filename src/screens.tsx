@@ -12,11 +12,15 @@ import {
   Inbox,
   Copy,
   Ellipsis,
+  Folder,
   FileText,
+  ImagePlus,
   Heading,
   ListChecks,
   ListOrdered,
   Minus,
+  Pin,
+  PinOff,
   Plus,
   Scale,
   Search,
@@ -29,12 +33,20 @@ import {
 import { type Block, type Note, type NoteType, mk, newRecipe } from './model';
 import { writeMarkdown } from './markdown';
 import { shop, store, useNote, useNotes } from './store';
+import { ChecklistView } from './checklist-ui';
+import { dropImage, syncImages } from './images';
+import {
+  FolderPanel, folderColor, foldersOf, ImageView, MarkBadge, noteSummary, NoteToolbar, shortDate, ShopSheet, useKeyboard, usePhotoPicker,
+} from './note-ui';
+import { sectionBlocks, sendToShop, shoppable, textToItems, toggleInNote } from './note-shop';
+import { fieldOf, focusField, RichText, selectedLines } from './rich-ui';
+import { stripRich } from './rich';
 import { sync, usePresence } from './sync/manager';
 import { ImportPanel } from './import-ui';
 import { InboxPanel } from './inbox-ui';
 import { TrashPanel } from './trash-ui';
 import { personColor } from './sync-ui';
-import { AutoText, CheckCircle, Menu, type MenuItem, ReadOnlyCtx, Sheet, SwipeRow, Toast, useScrolled } from './ui';
+import { AutoText, Menu, type MenuItem, ReadOnlyCtx, Sheet, SwipeRow, Toast, useScrolled } from './ui';
 import { convertInText, nameColumn, scaleAmount, scaleInText, shopAmount } from './units';
 import { sortByAisle } from './foods';
 import { estimateCalories } from './calories';
@@ -139,10 +151,13 @@ function plain(n: Note): string {
     .map((b) => {
       switch (b.kind) {
         case 'heading':
-        case 'text':
           return b.text;
+        case 'text':
+          return stripRich(b.text);
+        case 'image':
+          return b.caption;
         case 'checklist':
-          return b.items.map((i) => i.text).join(' ');
+          return b.items.map((i) => stripRich(i.text)).join(' ');
         case 'steps':
           return b.steps.join(' ');
         case 'table':
@@ -172,6 +187,40 @@ function subtitle(n: Note): string {
   return text && text.kind === 'text' ? text.text.split('\n')[0] : 'Kein weiterer Text';
 }
 
+/** Gewählter Ordner; neue Notizen landen darin. Bleibt beim Wechsel zwischen den Bereichen bestehen. */
+let activeFolder: string | null = null;
+
+function NoteRow(props: { n: Note; onOpen: (id: string) => void }) {
+  const { n } = props;
+  const s = noteSummary(n);
+  return (
+    <SwipeRow onTap={() => props.onOpen(n.id)} onDelete={() => store.remove(n.id)}>
+      <div class="row-icon" style={{ background: n.folder ? folderColor(n.folder) : 'linear-gradient(160deg,#ffe066,#ffc400)' }}>
+        {n.folder ? <Folder size={22} /> : <FileText size={22} />}
+      </div>
+      <div class="row-text">
+        <div class="row-title">{n.title || 'Neue Notiz'}</div>
+        <div class="row-sub two">{s.text || (s.photos ? '' : 'Kein weiterer Text')}</div>
+        <div class="row-facts">
+          <span>{shortDate(n.updatedAt)}</span>
+          {n.folder && <span>{n.folder}</span>}
+          {s.total > 0 && (
+            <span class={s.done === s.total ? 'all' : ''}>
+              <Check size={13} strokeWidth={3} /> {s.done} von {s.total} erledigt
+            </span>
+          )}
+          {s.photos > 0 && (
+            <span>
+              <ImagePlus size={13} /> {s.photos}
+            </span>
+          )}
+        </div>
+      </div>
+      <ChevronRight class="row-chevron" size={20} />
+    </SwipeRow>
+  );
+}
+
 export function ListScreen(props: { type: NoteType; onOpen: (id: string) => void; onNew: () => void }) {
   const [menu, setMenu] = useState<{ anchor: DOMRect; items: MenuItem[] } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -179,10 +228,15 @@ export function ListScreen(props: { type: NoteType; onOpen: (id: string) => void
   const [trashOpen, setTrashOpen] = useState(false);
   const all = useNotes();
   const [q, setQ] = useState('');
+  const [picked, setPicked] = useState(activeFolder);
+  const folders = props.type === 'note' ? foldersOf(all) : [];
+  // Ordner verschwindet mit seiner letzten Notiz
+  const folder = props.type === 'note' && picked && folders.includes(picked) ? picked : null;
+  activeFolder = props.type === 'note' ? folder : activeFolder;
   const { scrolled, onScroll } = useScrolled();
   const needle = q.trim().toLowerCase();
   const notes = all.filter(
-    (n) => n.type === props.type && (!needle || (n.title + ' ' + plain(n)).toLowerCase().includes(needle)),
+    (n) => n.type === props.type && (!folder || n.folder === folder) && (!needle || (n.title + ' ' + plain(n)).toLowerCase().includes(needle)),
   );
   const isRecipe = props.type === 'recipe';
 
@@ -236,6 +290,16 @@ export function ListScreen(props: { type: NoteType; onOpen: (id: string) => void
             enterkeyhint="search"
           />
         </label>
+        {folders.length > 0 && (
+          <div class="chips" role="tablist" aria-label="Ordner">
+            {[null, ...folders].map((f) => (
+              <button key={f ?? ''} role="tab" aria-selected={folder === f} class={'chip' + (folder === f ? ' on' : '')} onClick={() => setPicked(f)}>
+                {f && <i style={{ background: folderColor(f) }} />}
+                {f ?? 'Alle'}
+              </button>
+            ))}
+          </div>
+        )}
 
         {notes.length === 0 ? (
           <div class="empty">
@@ -243,22 +307,33 @@ export function ListScreen(props: { type: NoteType; onOpen: (id: string) => void
             <h3>{needle ? 'Keine Ergebnisse' : isRecipe ? 'Noch keine Rezepte' : 'Noch keine Notizen'}</h3>
             <p>{needle ? `Zu „${q}“ wurde nichts gefunden.` : 'Tippe oben rechts auf das Plus, um zu beginnen.'}</p>
           </div>
+        ) : !isRecipe ? (
+          [notes.filter((n) => n.pinned), notes.filter((n) => !n.pinned)].map(
+            (part, i, both) =>
+              part.length > 0 && (
+                <section key={i} class="note-group">
+                  {both[0].length > 0 && (
+                    <h2 class="list-head">
+                      {i === 0 && <Pin size={14} />} {i === 0 ? 'Angeheftet' : 'Weitere Notizen'}
+                    </h2>
+                  )}
+                  <div class="group glass">
+                    {part.map((n) => (
+                      <NoteRow key={n.id} n={n} onOpen={props.onOpen} />
+                    ))}
+                  </div>
+                </section>
+              ),
+          )
         ) : (
           <div class="group glass">
             {notes.map((n) => (
               <SwipeRow key={n.id} onTap={() => props.onOpen(n.id)} onDelete={() => store.remove(n.id)}>
-                <div
-                  class="row-icon"
-                  style={{
-                    background: isRecipe
-                      ? 'linear-gradient(160deg,#ffb340,#ff7a00)'
-                      : 'linear-gradient(160deg,#ffe066,#ffc400)',
-                  }}
-                >
-                  {isRecipe ? <Utensils size={22} /> : <FileText size={22} />}
+                <div class="row-icon" style={{ background: 'linear-gradient(160deg,#ffb340,#ff7a00)' }}>
+                  <Utensils size={22} />
                 </div>
                 <div class="row-text">
-                  <div class="row-title">{n.title || 'Neue ' + (isRecipe ? 'Rezept' : 'Notiz')}</div>
+                  <div class="row-title">{n.title || 'Neues Rezept'}</div>
                   <div class="row-sub">{subtitle(n)}</div>
                 </div>
                 <ChevronRight class="row-chevron" size={20} />
@@ -334,7 +409,7 @@ function tidy(n: Note) {
 
 /** Vorlage anlegen und speichern. */
 export function createNote(type: NoteType): Note {
-  const n = type === 'recipe' ? newRecipe() : mk.note({ blocks: [mk.text('')] });
+  const n = type === 'recipe' ? newRecipe() : mk.note({ blocks: [mk.text('')], ...(activeFolder && { folder: activeFolder }) });
   store.save(n);
   return n;
 }
@@ -367,6 +442,23 @@ export function EditorScreen(props: {
   const toastTimer = useRef<number | undefined>(undefined);
   const plusRef = useRef<HTMLButtonElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
+  const [folderOpen, setFolderOpen] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
+  /** Block, in dem zuletzt geschrieben wurde: dort setzt die Leiste an */
+  const current = useRef<string | null>(null);
+  const [typing, setTyping] = useState(false);
+  const keyboard = useKeyboard();
+  const photos = usePhotoPicker(
+    props.id,
+    (sources) => {
+      const n = store.get(props.id);
+      if (!n) return;
+      insertBlocks(n, sources.map((s) => mk.image(s)));
+      store.save(n);
+      window.setTimeout(() => void syncImages(), 1500);
+    },
+    (t) => showToast(t),
+  );
 
   // Notiz verschwunden (z. B. vom anderen Gerät gelöscht): zurück zur Liste
   useEffect(() => {
@@ -378,7 +470,24 @@ export function EditorScreen(props: {
     return () => sync.engine?.setFocus(null, null);
   }, [props.id, sync.engine]);
 
+  const showToast = (text: string, action?: { label: string; run: () => void }) => {
+    setToast({ text, action: action && { ...action, run: () => (setToast(null), action.run()) } });
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), action ? 6000 : 4000);
+  };
+
+  /** Hinter dem aktuellen Block einfügen; ein leerer Text an der Stelle wird ersetzt. */
+  function insertBlocks(n: Note, blocks: Block[]) {
+    const i = n.blocks.findIndex((b) => b.id === current.current);
+    const at = i < 0 ? n.blocks.length - 1 : i;
+    const b = n.blocks[at];
+    const empty = b?.kind === 'text' && !b.text.trim();
+    n.blocks.splice(empty ? at : at + 1, empty ? 1 : 0, ...blocks);
+    current.current = blocks[blocks.length - 1]?.id ?? null;
+  }
+
   if (!note) return null;
+  const isNote = note.type === 'note';
   const update = () => {
     store.save(note);
     force((n) => n + 1);
@@ -398,12 +507,6 @@ export function EditorScreen(props: {
     update();
     setMenu(null);
     setEditing(false);
-  };
-
-  const showToast = (text: string, action?: { label: string; run: () => void }) => {
-    setToast({ text, action });
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 4000);
   };
 
   const addToShopping = () => {
@@ -428,6 +531,79 @@ export function EditorScreen(props: {
     setFocusId(b.id);
   };
 
+  /* ── Leiste über der Tastatur (nur Notizen) ── */
+
+  const insert = (b: Block) => {
+    insertBlocks(note, [b]);
+    update();
+    setFocusId(b.id);
+  };
+  /** Die Zeilen, in denen der Cursor steht, durch einen anderen Block ersetzen; der Text davor und danach bleibt. */
+  const convertLines = (make: (lines: string) => Block) => {
+    const i = note.blocks.findIndex((b) => b.id === current.current);
+    const b = note.blocks[i];
+    if (b?.kind !== 'text') return insert(make(''));
+    const lines = b.text.split('\n');
+    const el = fieldOf('block', b.id);
+    const [from, to] = el ? selectedLines(el) : [lines.length - 1, lines.length - 1];
+    const before = lines.slice(0, from).join('\n');
+    const after = lines.slice(to + 1).join('\n');
+    const mid = make(lines.slice(from, to + 1).join('\n'));
+    note.blocks.splice(i, 1, ...(before.trim() ? [{ ...b, text: before }] : []), mid, ...(after.trim() ? [mk.text(after)] : []));
+    current.current = mid.id;
+    update();
+    setFocusId(mid.id);
+  };
+  const turnInto = (b: Block, next: Block) => {
+    note.blocks[note.blocks.indexOf(b)] = next;
+    current.current = next.id;
+    update();
+    setFocusId(next.id);
+  };
+  const here = () => note.blocks.find((b) => b.id === current.current);
+  const toolbar = {
+    checklist: () => {
+      const b = here();
+      if (b?.kind === 'heading') return turnInto(b, mk.checklist([mk.item(b.text)]));
+      if (b?.kind === 'checklist') {
+        // Einzelner Eintrag: zurück zu normalem Text, sonst ein neuer Eintrag
+        if (b.items.length === 1) return turnInto(b, mk.text(b.items[0].text));
+        const it = mk.item();
+        b.items.push(it);
+        update();
+        window.setTimeout(() => focusField(fieldOf('item', it.id)), 0);
+        return;
+      }
+      convertLines((t) => mk.checklist(t.trim() ? textToItems(t) : undefined));
+    },
+    heading: () => {
+      const b = here();
+      if (b?.kind === 'heading') return turnInto(b, mk.text(b.text));
+      convertLines((t) => mk.heading(stripRich(t).replace(/\n+/g, ' ').trim()));
+    },
+    table: () => insert(mk.table(['Spalte 1', 'Spalte 2'], [['', '']])),
+    steps: () => insert(mk.steps()),
+    photo: (anchor: DOMRect) => setMenu({ anchor, items: photos.items.map((x) => ({ ...x, icon: <ImagePlus size={20} /> })) }),
+  };
+  /** Unterhalb des Textes getippt: dort weiterschreiben. */
+  const writeAtEnd = () => {
+    const last = note.blocks[note.blocks.length - 1];
+    if (last?.kind === 'text') focusField(fieldOf('block', last.id));
+    else addBlock(mk.text(''));
+  };
+  const send = (blocks: Block[]) => {
+    const r = sendToShop(store, shop, note, blocks);
+    force((n) => n + 1);
+    const text = r.added
+      ? `${r.added} ${r.added === 1 ? 'Eintrag' : 'Einträge'} zur Einkaufsliste hinzugefügt`
+      : r.already
+        ? 'Steht schon alles auf der Einkaufsliste'
+        : r.done
+          ? 'Hier ist schon alles abgehakt'
+          : 'Hier steht nichts, was auf die Einkaufsliste kann';
+    showToast(text, r.added || r.already ? { label: 'Anzeigen', run: props.onShowShopping } : undefined);
+  };
+
   const showAddMenu = () =>
     setMenu({
       anchor: plusRef.current!.getBoundingClientRect(),
@@ -441,6 +617,7 @@ export function EditorScreen(props: {
           onSelect: () => addBlock(mk.table(['Spalte 1', 'Spalte 2'], [['', '']])),
         },
         { label: 'Schritt für Schritt', icon: <ListOrdered size={20} />, onSelect: () => addBlock(mk.steps()) },
+        ...photos.items.map((x, i) => ({ ...x, icon: <ImagePlus size={20} />, separatorBefore: i === 0 })),
       ],
     });
 
@@ -450,7 +627,20 @@ export function EditorScreen(props: {
       items: [
         ...(note.type === 'recipe'
           ? [{ label: 'Zur Einkaufsliste', icon: <ShoppingCart size={20} />, onSelect: addToShopping }]
-          : []),
+          : [
+              { label: 'In die Einkaufsliste', icon: <ShoppingCart size={20} />, onSelect: () => setShopOpen(true) },
+              {
+                label: note.pinned ? 'Nicht mehr anheften' : 'Oben anheften',
+                icon: note.pinned ? <PinOff size={20} /> : <Pin size={20} />,
+                onSelect: () => {
+                  if (note.pinned) delete note.pinned;
+                  else note.pinned = true;
+                  update();
+                  showToast(note.pinned ? 'Notiz ist angeheftet' : 'Notiz ist nicht mehr angeheftet');
+                },
+              },
+              { label: note.folder ? `Ordner: ${note.folder}` : 'In einen Ordner', icon: <Folder size={20} />, onSelect: () => setFolderOpen(true) },
+            ]),
         {
           label: 'Als Markdown kopieren',
           icon: <Copy size={20} />,
@@ -479,6 +669,15 @@ export function EditorScreen(props: {
   const blockMenu = (e: MouseEvent, i: number) => {
     const anchor = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const items: MenuItem[] = [];
+    const b = note.blocks[i];
+    // Überschrift = ganze Kategorie, sonst nur dieser Block
+    const part = b.kind === 'heading' ? sectionBlocks(note, b.id) : [b];
+    if (isNote && shoppable(part).length)
+      items.push({
+        label: b.kind === 'heading' ? 'Kategorie in die Einkaufsliste' : 'In die Einkaufsliste',
+        icon: <ShoppingCart size={20} />,
+        onSelect: () => send(part),
+      });
     if (i > 0) items.push({ label: 'Nach oben', icon: <ArrowUp size={20} />, onSelect: () => move(i, -1) });
     if (i < note.blocks.length - 1) items.push({ label: 'Nach unten', icon: <ArrowDown size={20} />, onSelect: () => move(i, 1) });
     items.push({
@@ -489,13 +688,14 @@ export function EditorScreen(props: {
       onSelect: () => {
         note.blocks.splice(i, 1);
         update();
+        if (b.kind === 'image') dropImage(b.source, note.id);
       },
     });
     setMenu({ anchor, items });
   };
 
   return (
-    <div class={scrolled ? 'scrolled' : ''} style={{ display: 'contents' }}>
+    <div class={scrolled ? 'scrolled' : ''} style={{ display: 'contents', '--kb': `${keyboard}px` } as Record<string, string>}>
       <div class="navbar">
         <div class="navbar-bg" />
         <div class="nav-title">{note.title || (note.type === 'recipe' ? 'Rezept' : 'Notiz')}</div>
@@ -512,6 +712,12 @@ export function EditorScreen(props: {
               <button class="nav-btn tint" style={{ fontWeight: 500 }} onClick={() => setEditing(true)}>
                 Bearbeiten
               </button>
+            ) : isNote ? (
+              typing && (
+                <button class="nav-btn tint" style={{ fontWeight: 600 }} onClick={() => (document.activeElement as HTMLElement | null)?.blur()}>
+                  Fertig
+                </button>
+              )
             ) : (
               <button ref={plusRef} class="nav-btn round tint" onClick={showAddMenu} aria-label="Block hinzufügen">
                 <Plus size={24} strokeWidth={2.2} />
@@ -528,7 +734,13 @@ export function EditorScreen(props: {
 
       <ScaleCtx.Provider value={readOnly ? factor : 1}>
       <ReadOnlyCtx.Provider value={readOnly}>
-      <div class={'scroll' + (scrolled ? ' scrolled' : '') + (readOnly ? ' readonly' : '')} onScroll={onScroll}>
+      <div
+        class={'scroll' + (scrolled ? ' scrolled' : '') + (readOnly ? ' readonly' : '') + (isNote ? ' note-page' : '')}
+        style={keyboard && isNote ? { paddingBottom: `${keyboard + 90}px`, scrollPaddingBottom: `${keyboard + 80}px` } : undefined}
+        onScroll={onScroll}
+        onFocusIn={() => setTyping(true)}
+        onFocusOut={() => setTyping(false)}
+      >
         <AutoText
           class="title-input"
           value={note.title}
@@ -536,6 +748,21 @@ export function EditorScreen(props: {
           autoFocus={props.focusTitle && editing}
           singleLine
           enterKeyHint="next"
+          onEnter={
+            isNote
+              ? () => {
+                  const first = note.blocks[0];
+                  const field = first && fieldOf('block', first.id);
+                  if (field) focusField(field);
+                  else {
+                    const t = mk.text('');
+                    note.blocks.unshift(t);
+                    update();
+                    setFocusId(t.id);
+                  }
+                }
+              : undefined
+          }
           onInput={(v) => {
             note.title = v;
             update();
@@ -625,13 +852,36 @@ export function EditorScreen(props: {
           <div
             class={'block' + (who ? ' remote' : '')}
             key={b.id}
+            data-block={b.id}
             style={who ? ({ '--pc': personColor(who.name) } as Record<string, string>) : undefined}
-            onFocusIn={() => sync.engine?.setFocus(note.id, b.id)}
+            onFocusIn={() => {
+              current.current = b.id;
+              sync.engine?.setFocus(note.id, b.id);
+            }}
             onFocusOut={() => sync.engine?.setFocus(note.id, null)}
           >
             {who && <span class="who">{who.name}</span>}
             <div class="block-body">
-              <BlockView block={b} focus={focusId === b.id} update={update} ask={setAsk} readOnly={readOnly} />
+              <BlockView
+                block={b}
+                note={note}
+                focus={focusId === b.id}
+                update={update}
+                ask={setAsk}
+                readOnly={readOnly}
+                toast={showToast}
+                insertAfter={(x) => {
+                  note.blocks.splice(note.blocks.indexOf(b) + 1, 0, x);
+                  update();
+                  setFocusId(x.id);
+                }}
+                remove={() => {
+                  const prev = note.blocks[i - 1];
+                  if (prev && b.kind !== 'image') focusField(fieldOf('block', prev.id));
+                  note.blocks.splice(note.blocks.indexOf(b), 1);
+                  update();
+                }}
+              />
             </div>
             <button class="block-more glass" onClick={(e) => blockMenu(e as unknown as MouseEvent, i)} aria-label="Block-Optionen">
               <Ellipsis size={20} />
@@ -639,9 +889,26 @@ export function EditorScreen(props: {
           </div>
           );
         })}
+        {photos.busy && <p class="photo-wait">Foto wird vorbereitet …</p>}
+        {isNote && <div class="write-more" onClick={writeAtEnd} />}
       </div>
       </ReadOnlyCtx.Provider>
       </ScaleCtx.Provider>
+
+      {photos.inputs}
+      {isNote && <NoteToolbar bottom={keyboard} actions={toolbar} />}
+      {folderOpen && (
+        <FolderPanel
+          current={note.folder}
+          onPick={(f) => {
+            if (f) note.folder = f;
+            else delete note.folder;
+            update();
+          }}
+          onClose={() => setFolderOpen(false)}
+        />
+      )}
+      {shopOpen && <ShopSheet note={note} onSend={send} onClose={() => setShopOpen(false)} />}
 
       {toast && <Toast text={toast.text} action={toast.action} />}
       {menu && <Menu anchor={menu.anchor} items={menu.items} onClose={() => setMenu(null)} />}
@@ -658,7 +925,18 @@ export function EditorScreen(props: {
 
 /* ───────────────────────── Blöcke ───────────────────────── */
 
-function BlockView(props: { block: Block; focus: boolean; update: () => void; ask: (a: Ask) => void; readOnly: boolean }) {
+function BlockView(props: {
+  block: Block;
+  note: Note;
+  focus: boolean;
+  update: () => void;
+  ask: (a: Ask) => void;
+  readOnly: boolean;
+  toast: (text: string, action?: { label: string; run: () => void }) => void;
+  insertAfter: (b: Block) => void;
+  remove: () => void;
+}) {
+  const isNote = props.note.type === 'note';
   const { block: b, update } = props;
 
   switch (b.kind) {
@@ -670,6 +948,8 @@ function BlockView(props: { block: Block; focus: boolean; update: () => void; as
           placeholder="Überschrift"
           autoFocus={props.focus}
           singleLine
+          onEnter={isNote ? () => props.insertAfter(mk.text('')) : undefined}
+          onBackspaceEmpty={isNote ? props.remove : undefined}
           onInput={(v) => {
             b.text = v;
             update();
@@ -678,6 +958,20 @@ function BlockView(props: { block: Block; focus: boolean; update: () => void; as
       );
 
     case 'text':
+      if (isNote)
+        return (
+          <RichText
+            class="t-input"
+            value={b.text}
+            placeholder={props.note.blocks.length === 1 ? 'Notiz schreiben …' : 'Text'}
+            autoFocus={props.focus}
+            onInput={(v) => {
+              b.text = v;
+              update();
+            }}
+            onBackspaceEmpty={props.note.blocks.length > 1 ? props.remove : undefined}
+          />
+        );
       return (
         <AutoText
           class="t-input"
@@ -692,18 +986,40 @@ function BlockView(props: { block: Block; focus: boolean; update: () => void; as
       );
 
     case 'checklist':
-      return <ChecklistView b={b} focus={props.focus} update={update} />;
+      return (
+        <ChecklistView
+          b={b}
+          focus={props.focus}
+          rich={isNote}
+          update={update}
+          toggle={(it) => {
+            toggleInNote(shop, it);
+            update();
+          }}
+          onLeave={isNote ? () => props.insertAfter(mk.text('')) : undefined}
+          onTidied={(n, before) =>
+            props.toast(`${n} ${n === 1 ? 'Eintrag' : 'Einträge'} entfernt`, {
+              label: 'Rückgängig',
+              run: () => {
+                // die Notiz kann inzwischen vom Abgleich ersetzt worden sein
+                const cur = store.get(props.note.id);
+                const list = cur?.blocks.find((x) => x.id === b.id);
+                if (cur && list?.kind === 'checklist') {
+                  list.items = [...before, ...list.items.filter((x) => x.text.trim() && !before.some((y) => y.id === x.id))];
+                  store.save(cur);
+                }
+              },
+            })
+          }
+        />
+      );
     case 'steps':
       return <StepsView b={b} focus={props.focus} update={update} />;
     case 'table':
       return <TableView b={b} update={update} ask={props.ask} readOnly={props.readOnly} />;
 
     case 'image':
-      return (
-        <div class="card glass">
-          <img src={b.source} alt={b.caption} style={{ width: '100%', display: 'block' }} />
-        </div>
-      );
+      return <ImageView b={b} noteId={props.note.id} readOnly={props.readOnly} update={update} onRemove={props.remove} />;
   }
 }
 
@@ -714,60 +1030,6 @@ interface Ask {
   title: string;
   label: string;
   run: () => void;
-}
-
-function ChecklistView(props: { b: Of<'checklist'>; focus: boolean; update: () => void }) {
-  const { b, update } = props;
-  const [focusItem, setFocusItem] = useState<string | null>(props.focus ? (b.items[0]?.id ?? null) : null);
-  return (
-    <div class="card glass">
-      {b.items.map((it, idx) => (
-        <div class={'li' + (it.done ? ' is-done' : '')} key={it.id}>
-          <CheckCircle
-            done={it.done}
-            onToggle={() => {
-              it.done = !it.done;
-              update();
-            }}
-          />
-          <AutoText
-            value={it.text}
-            placeholder="Eintrag"
-            autoFocus={focusItem === it.id}
-            enterKeyHint="next"
-            onInput={(v) => {
-              it.text = v;
-              update();
-            }}
-            onEnter={() => {
-              const n = mk.item('');
-              b.items.splice(idx + 1, 0, n);
-              setFocusItem(n.id);
-              update();
-            }}
-            onBackspaceEmpty={() => {
-              if (b.items.length > 1) {
-                b.items.splice(idx, 1);
-                setFocusItem(b.items[Math.max(0, idx - 1)].id);
-                update();
-              }
-            }}
-          />
-        </div>
-      ))}
-      <button
-        class="add-line"
-        onClick={() => {
-          const n = mk.item('');
-          b.items.push(n);
-          setFocusItem(n.id);
-          update();
-        }}
-      >
-        <Plus size={20} /> Eintrag
-      </button>
-    </div>
-  );
 }
 
 function StepsView(props: { b: Of<'steps'>; focus: boolean; update: () => void }) {
@@ -915,6 +1177,7 @@ function TableView(props: { b: Of<'table'>; update: () => void; ask: (a: Ask) =>
                       }}
                     />
                   )}
+                  {!ro && c === 0 && <MarkBadge mark={b.marks?.[ri]} />}
                 </div>
               ))}
               {!ro && (
@@ -924,6 +1187,7 @@ function TableView(props: { b: Of<'table'>; update: () => void; ask: (a: Ask) =>
                     aria-label="Zeile entfernen"
                     onClick={() => {
                       b.rows.splice(ri, 1);
+                      b.marks?.splice(ri, 1);
                       update();
                     }}
                   >

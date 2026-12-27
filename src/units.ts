@@ -64,7 +64,7 @@ export function unitOf(id: string): Unit {
 }
 
 /** Einheit zu einem Wort („EL“, „Zehen“, „Pck.“), '' wenn es keine ist. */
-function unitWord(word: string): string {
+export function unitWord(word: string): string {
   const w = word.toLowerCase();
   return ALIAS[w.replace(/[.,;:]+$/, '')] ?? '';
 }

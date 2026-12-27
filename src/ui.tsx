@@ -80,11 +80,13 @@ export function Menu(props: { anchor: DOMRect; items: MenuItem[]; onClose: () =>
   const host = document.getElementById('app')!.getBoundingClientRect();
   const w = Math.min(280, host.width - 24);
   const left = Math.max(12, Math.min(props.anchor.right - host.left - w, host.width - w - 12));
-  const top = props.anchor.bottom - host.top + 8;
+  // Knöpfe weit unten (Leiste über der Tastatur): Menü nach oben aufklappen
+  const up = props.anchor.top - host.top > host.height / 2;
+  const place = up ? { bottom: `${host.bottom - props.anchor.top + 12}px`, transformOrigin: 'bottom right' } : { top: `${props.anchor.bottom - host.top + 8}px` };
   return (
     <>
       <div class="menu-backdrop" onClick={props.onClose} />
-      <div class="menu glass strong" style={{ left: `${left}px`, top: `${top}px`, width: `${w}px` }}>
+      <div class="menu glass strong" style={{ left: `${left}px`, width: `${w}px`, ...place }}>
         {props.items.map((it, i) => (
           <>
             {it.separatorBefore && i > 0 && <div class="menu-sep" />}
@@ -109,7 +111,7 @@ export function Menu(props: { anchor: DOMRect; items: MenuItem[]; onClose: () =>
 /** Aktionsblatt von unten (Bestätigungen). */
 export function Sheet(props: {
   title?: string;
-  actions: { label: string; destructive?: boolean; onSelect: () => void }[];
+  actions: { key?: string; label: string; destructive?: boolean; onSelect: () => void }[];
   onClose: () => void;
 }) {
   return (
@@ -119,7 +121,7 @@ export function Sheet(props: {
         {props.title && <div class="sheet-title">{props.title}</div>}
         {props.actions.map((a) => (
           <button
-            key={a.label}
+            key={a.key ?? a.label}
             class={'menu-item' + (a.destructive ? ' destructive' : '')}
             onClick={() => {
               props.onClose();

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Note } from './model';
+import { forgetImages } from './image-ref';
 
 /**
  * Papierkorb für gelöschte Rezepte und Notizen. Einträge bleiben TRASH_DAYS Tage erhalten
@@ -56,14 +57,21 @@ class Trash {
     } catch {
       this.entries = [];
     }
-    this.entries = purgeExpired(this.entries);
+    this.purge();
     this.persist();
+  }
+
+  /** Abgelaufene entfernen, ihre Fotos gleich mit. */
+  private purge() {
+    const keep = purgeExpired(this.entries);
+    for (const e of this.entries) if (!keep.includes(e)) forgetImages(e.note);
+    this.entries = keep;
   }
 
   /** Einträge, neueste zuerst. Abgelaufene werden vorher entfernt. */
   list(): TrashEntry[] {
     const before = this.entries.length;
-    this.entries = purgeExpired(this.entries);
+    this.purge();
     if (this.entries.length !== before) this.persist();
     return [...this.entries].sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
   }
@@ -90,11 +98,13 @@ class Trash {
 
   /** Endgültig löschen. */
   forever(id: string) {
+    for (const e of this.entries) if (e.note.id === id) forgetImages(e.note);
     this.entries = this.entries.filter((x) => x.note.id !== id);
     this.persist();
   }
 
   empty() {
+    for (const e of this.entries) forgetImages(e.note);
     this.entries = [];
     this.persist();
   }

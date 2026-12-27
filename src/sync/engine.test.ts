@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mk, newRecipe, type Note } from '../model';
+import { markInNote, sendToShop } from '../note-shop';
 import { NoteStore, ShopStore } from '../store';
 import { SyncEngine } from './engine';
 import { MemoryServer } from './memory-backend';
@@ -57,6 +58,52 @@ describe('Live-Sync', () => {
     expect(b.engine.knows(r.id)).toBe(false);
     expect(await b.engine.existsOnServer(r.id)).toBe(true);
     expect(await b.engine.existsOnServer('gibtsnicht')).toBe(false);
+  });
+
+  it('Anheften, Ordner, Kennzeichnung und Verweis der Einkaufsliste kommen beim anderen Gerät an', async () => {
+    const s = new MemoryServer();
+    const a = await device(s, 'Kevin');
+    const b = await device(s, 'Isabelle');
+    const item = mk.item('Erde');
+    const note = mk.note({ title: 'Baumarkt', blocks: [mk.checklist([item])], pinned: true, folder: 'Haus' });
+    a.notes.save(note);
+    sendToShop(a.notes, a.shop, note, note.blocks);
+    await settle();
+    expect(b.notes.get(note.id)).toMatchObject({ pinned: true, folder: 'Haus' });
+    // Isabelle tippt im Laden auf „Gekauft“
+    const bought = b.shop.all()[0];
+    expect(bought).toMatchObject({ refItem: item.id, name: 'Erde' });
+    bought.bought = true;
+    b.shop.save(bought);
+    markInNote(b.notes, bought);
+    await settle();
+    expect(a.shop.all()[0].bought).toBe(true);
+    expect(a.notes.get(note.id)!.blocks[0]).toMatchObject({ items: [{ done: true, mark: 'bought' }] });
+    // Lösen und Ordner entfernen
+    edit(a.notes, note.id, (n) => {
+      delete n.pinned;
+      delete n.folder;
+    });
+    await settle();
+    expect(b.notes.get(note.id)!.pinned).toBeUndefined();
+    expect(b.notes.get(note.id)!.folder).toBeUndefined();
+  });
+
+  it('Fotos stören den Abgleich der Blöcke nicht und lassen sich einzeln holen', async () => {
+    const s = new MemoryServer();
+    const a = await device(s, 'Kevin');
+    const b = await device(s, 'Isabelle');
+    const note = mk.note({ title: 'Foto', blocks: [mk.image('bild:ab12:1')] });
+    a.notes.save(note);
+    await a.engine.putDocs([{ id: 'ab12-0', data: { noteId: note.id, data: 'data:image/jpeg;base64,xx', foto: 'ab12' } }]);
+    await settle();
+    expect(b.notes.get(note.id)!.blocks).toHaveLength(1);
+    expect((await b.engine.getDoc('ab12-0'))?.data).toBe('data:image/jpeg;base64,xx');
+    a.notes.remove(note.id);
+    await settle();
+    expect(b.engine.isDeleted(note.id)).toBe(true);
+    await b.engine.deleteDocs(['ab12-0']);
+    expect(await a.engine.getDoc('ab12-0')).toBeNull();
   });
 
   it('neue Notiz und Änderungen erscheinen beim anderen Gerät', async () => {

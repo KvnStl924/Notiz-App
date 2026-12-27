@@ -383,3 +383,14 @@ jedem Push auf GitHub Pages. Prüfen: Lauf unter Actions grün, und die Programm
 - **Kochzeit und Gesamtgewicht (27.12.2026)**: `src/recipe-info.ts`, Anzeige `InfoRow` in `src/screens.tsx`. Kochzeit = Textblock
   „Kochzeit: …“ (kein neues Datenfeld; im Rezept ausgeblendet, beim Bearbeiten eigenes Feld). Gewicht = Summe der rohen Zutaten.
   `tools/rezept-aendern.mjs` ordnet Blöcke jetzt auch zu, wenn vorne etwas dazukommt.
+- **Notizen-Umbau (27.12.2026)**, alles nur für `type: 'note'`, Rezepte bedienen sich wie vorher:
+  - Schreibleiste über der Tastatur (`NoteToolbar`, `useKeyboard` in `src/note-ui.tsx`), Plus-Menü nur noch bei Rezepten.
+  - Formatierung: `src/rich.ts` (Markdown `**fett**`, `*kursiv*`, `==gelb==`, `=={gruen}…==`), Feld `RichText` in `src/rich-ui.tsx`
+    (contenteditable). Für Listen, Suche und Einkaufsliste immer `stripRich` verwenden.
+  - Checklisten: `src/checklist-ui.tsx` (Erledigtes unten, Ziehen am Griff, Aufräumen mit Rückgängig).
+  - `Note.pinned`, `Note.folder` liegen im Dokument `notes/{id}`; Ordner gibt es nur, solange eine Notiz darin ist.
+  - Fotos: `src/images.ts`. Verkleinert, lokal in der IndexedDB `notiz-bilder`, im Bereich in Teilen als `blocks/{fotoId}-{n}` **ohne `rev`**.
+    Der Live-Abgleich hört nur auf Blöcke mit `rev > 0`, Fotos werden einzeln geholt. Gelöscht wird erst, wenn das Foto
+    nirgends mehr gebraucht wird (`image-ref.ts`, Papierkorb).
+  - Einkaufsliste: `src/note-shop.ts` (`sendToShop`, `markInNote`, `toggleInNote`); `ShopItem.refBlock/refItem` zeigt auf den Eintrag,
+    `CheckItem.mark` bzw. `Table.marks` merkt sich „Gekauft“/„Zuhause“. Freier Text wird beim Schicken zur Checkliste.

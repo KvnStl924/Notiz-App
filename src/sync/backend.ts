@@ -21,6 +21,6 @@ export interface Backend {
   listen(collection: string, onChange: (changes: Change[]) => void, onError: (e: unknown) => void): Listener;
   /** Mehrere Schreibvorgänge gemeinsam (alles oder nichts). */
   commit(ops: Op[]): Promise<void>;
-  /** Fragt direkt beim Server nach (nicht im Zwischenspeicher), ob es ein Dokument gibt. Fehler, wenn nicht erreichbar. */
-  exists(collection: string, id: string): Promise<boolean>;
+  /** Ein Dokument direkt vom Server (nicht aus dem Zwischenspeicher), null = gibt es nicht. Fehler, wenn nicht erreichbar. */
+  get(collection: string, id: string): Promise<Data | null>;
 }

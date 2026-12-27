@@ -6,10 +6,14 @@ export function newId(): string {
 
 export type NoteType = 'note' | 'recipe';
 
+export type Mark = 'home' | 'bought';
+
 export interface CheckItem {
   id: string;
   text: string;
   done: boolean;
+  /** auf der Einkaufsliste abgehakt: gekauft oder schon zuhause */
+  mark?: Mark;
 }
 
 /** Jede Notiz besteht aus Blöcken mit eigener ID (später: Live-Sync pro Block). */
@@ -17,7 +21,8 @@ export type Block =
   | { kind: 'heading'; id: string; text: string; level: number }
   | { kind: 'text'; id: string; text: string }
   | { kind: 'checklist'; id: string; items: CheckItem[] }
-  | { kind: 'table'; id: string; header: string[]; rows: string[][] }
+  /** `marks`: Kennzeichnung von der Einkaufsliste je Zeile, gleiche Reihenfolge wie `rows` */
+  | { kind: 'table'; id: string; header: string[]; rows: string[][]; marks?: (Mark | '')[] }
   /** `done` ist der Koch-Fortschritt (Schritt abgehakt), gleich lang wie `steps`; steht nicht im Markdown */
   | { kind: 'steps'; id: string; steps: string[]; done?: boolean[] }
   | { kind: 'image'; id: string; source: string; caption: string };
@@ -29,6 +34,10 @@ export interface Note {
   servings: number | null;
   blocks: Block[];
   updatedAt: string; // ISO
+  /** oben in der Liste angeheftet */
+  pinned?: boolean;
+  /** Name des Ordners; fehlt = kein Ordner */
+  folder?: string;
 }
 
 export const mk = {
@@ -77,6 +86,9 @@ export interface ShopItem {
   home: boolean;
   bought: boolean;
   addedAt: string; // ISO
+  /** aus einer Notiz: Block und (bei Checklisten) Eintrag, damit Haken dort ankommen */
+  refBlock?: string;
+  refItem?: string;
   /** Zeitstempel der letzten Änderung (Sync: jüngere Änderung gewinnt) */
   rev?: number;
 }
