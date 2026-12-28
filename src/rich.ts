@@ -112,16 +112,23 @@ const html = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').repla
 export const colorCss = (c: Color) => `rgba(${COLORS[c].join(', ')}, 0.38)`;
 
 export function richToHtml(text: string): string {
-  const s = parseRich(text)
-    .map((r) => {
-      if (r.t === '\n') return '<br>';
-      let h = html(r.t);
-      if (r.i) h = `<i>${h}</i>`;
-      if (r.b) h = `<b>${h}</b>`;
-      if (r.h) h = `<span style="background-color: ${colorCss(r.h)}">${h}</span>`;
-      return h;
-    })
-    .join('');
+  let s = '';
+  let open: Color | undefined;
+  // gleiche Farbe bleibt eine Markierung, auch wenn sich darin fett oder kursiv ändert
+  const mark = (h?: Color) => {
+    if (h === open) return;
+    if (open) s += '</span>';
+    if (h) s += `<span style="background-color: ${colorCss(h)}">`;
+    open = h;
+  };
+  for (const r of parseRich(text)) {
+    mark(r.h);
+    let h = r.t === '\n' ? '<br>' : html(r.t);
+    if (r.i) h = `<i>${h}</i>`;
+    if (r.b) h = `<b>${h}</b>`;
+    s += h;
+  }
+  mark();
   return text.endsWith('\n') ? s + '<br>' : s; // die letzte leere Zeile braucht einen zweiten Umbruch, um sichtbar zu sein
 }
 

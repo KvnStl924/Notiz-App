@@ -100,6 +100,35 @@ export function currentFormat(): { b: boolean; i: boolean; h?: Color; head: bool
   };
 }
 
+/**
+ * Markierung hinter kursiver Schrift schräg abschließen, sonst ragen die Buchstaben heraus. Schräg wird nur ein Ende, an dem
+ * kursive Schrift steht und nicht gleich die nächste Markierung folgt. Setzt nur Klassen, der Cursor bleibt, wo er ist.
+ */
+function slantMarks(root: HTMLElement) {
+  const spans = [...root.querySelectorAll<HTMLElement>('span')];
+  const units: { span?: HTMLElement; italic: boolean }[] = [];
+  const walk = (n: Node, span: HTMLElement | undefined, italic: boolean) =>
+    n.childNodes.forEach((c) => {
+      if (c.nodeType === 3) {
+        if ((c.nodeValue ?? '').replace(/\u200b/g, '')) units.push({ span, italic });
+      } else if (c instanceof HTMLElement) {
+        if (/^(BR|DIV|P)$/.test(c.tagName)) units.push({ italic: false });
+        const style = c.style.fontStyle;
+        walk(c, colorOf(c.style.backgroundColor) ? c : span, style ? style === 'italic' : italic || /^(I|EM)$/.test(c.tagName));
+      }
+    });
+  walk(root, undefined, false);
+  for (const s of spans) {
+    const first = units.findIndex((u) => u.span === s);
+    const last = units.map((u) => u.span).lastIndexOf(s);
+    const l = first >= 0 && units[first].italic && !units[first - 1]?.span;
+    const r = last >= 0 && units[last].italic && !units[last + 1]?.span;
+    s.classList.toggle('slant-l', l);
+    s.classList.toggle('slant-r', r);
+    if (l || r) s.style.setProperty('--hl', s.style.backgroundColor);
+  }
+}
+
 /** Textfeld mit Formatierung. Gespeichert wird Markdown (siehe rich.ts). */
 export function RichText(props: {
   value: string;
@@ -121,6 +150,7 @@ export function RichText(props: {
     // Nur neu aufbauen, wenn der Text von außen kommt; sonst spränge der Cursor
     if (ref.current && props.value !== last.current) {
       ref.current.innerHTML = richToHtml(props.value);
+      slantMarks(ref.current);
       last.current = props.value;
     }
   });
@@ -132,6 +162,7 @@ export function RichText(props: {
     const el = ref.current!;
     const v = htmlToRich(el);
     if (!v && !el.textContent) el.innerHTML = v; // sonst bleibt ein Umbruch stehen und verdeckt den Platzhalter
+    slantMarks(el);
     last.current = v;
     props.onInput(v);
   };

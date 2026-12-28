@@ -1504,6 +1504,39 @@ svg {
 .rich span[style*='background'] {
   border-radius: 4px;
 }
+/* Markierung hinter kursiver Schrift: Enden schräg wie die Buchstaben (14°). Die eigentliche Hintergrundfarbe bleibt für
+   den Browser erhalten, wird aber nur hinter den Buchstaben selbst gemalt (clip: text) und ist damit unsichtbar. */
+.rich span.slant-l,
+.rich span.slant-r {
+  --l: 0em;
+  --r: 0em;
+  background-image: linear-gradient(
+      104deg,
+      transparent var(--l),
+      var(--hl) calc(var(--l) + 0.5px),
+      var(--hl) calc(100% - var(--r) - 0.5px),
+      transparent calc(100% - var(--r))
+    ),
+    linear-gradient(transparent, transparent);
+  -webkit-background-clip: border-box, text;
+  background-clip: border-box, text;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.rich span.slant-l {
+  --l: 0.29em;
+  padding-left: 0.1em;
+  margin-left: -0.1em;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.rich span.slant-r {
+  --r: 0.29em;
+  padding-right: 0.32em;
+  margin-right: -0.32em;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
 .li .rich {
   flex: 1;
   font-size: 17px;

@@ -401,3 +401,5 @@ jedem Push auf GitHub Pages. Prüfen: Lauf unter Actions grün, und die Programm
 - **Block-Menü „…“** ist immer sichtbar: `BlockMenuCtx`/`BlockMenu` (`src/ui.tsx`), in Karten in der untersten Zeile (`.add-row`), bei Text und Überschrift daneben.
 - **Schreibleiste zeigt sofort, was gilt (28.12.2026)**: `currentFormat` (`src/rich-ui.tsx`) wird nach jedem Tipp gelesen, nicht erst bei
   `selectionchange`. `leaveColor` teilt eine Farbmarkierung am Cursor, sonst ließe sie sich beim Weiterschreiben nicht abwählen.
+- **Schräge Markierung (28.12.2026)**: `slantMarks` (`src/rich-ui.tsx`) setzt `slant-l`/`slant-r` an Markierungen, deren Rand kursiv ist; das CSS
+  malt sie als Verlauf im 14°-Winkel. Die echte `background-color` bleibt am Element, weil Speichern und Browser-Befehle sie lesen.
