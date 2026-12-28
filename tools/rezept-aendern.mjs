@@ -237,6 +237,7 @@ async function main() {
           // kennt die Markdown-Datei nicht, darf aber nicht verloren gehen
           ...(metas.get(next.id)?.pinned && { pinned: true }),
           ...(metas.get(next.id)?.folder && { folder: metas.get(next.id).folder }),
+          ...(metas.get(next.id)?.cover && { cover: metas.get(next.id).cover }),
           order: p.blocks.map((b) => b.id),
           updatedAt: now + p.write.length,
           by: 'claude',

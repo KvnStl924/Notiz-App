@@ -21,7 +21,7 @@ export const stripPics = (text: string) => text.replace(RE, '');
 export const picsOf = (text: string): Pic[] => [...text.matchAll(RE)].map((m) => ({ source: m[2], width: Number(m[1]) }));
 export const joinPics = (text: string, pics: Pic[]) => text + pics.map((p) => `![${Math.round(p.width)}](${p.source})`).join('');
 
-/** Alle Fotos eines Blocks. */
+/** Alle Fotos eines Blocks (`noteImages`: der ganzen Notiz samt Titelbild). */
 export function blockImages(b: Block): string[] {
   switch (b.kind) {
     case 'image':
@@ -36,7 +36,7 @@ export function blockImages(b: Block): string[] {
       return [];
   }
 }
-export const noteImages = (n: Note) => n.blocks.flatMap(blockImages);
+export const noteImages = (n: Note) => [...(n.cover ? [n.cover] : []), ...n.blocks.flatMap(blockImages)];
 
 /** Stelle, an der gerade geschrieben wird. `text` = Inhalt beim Öffnen der Kamera, um spätere Änderungen zu bemerken. */
 export type Spot =

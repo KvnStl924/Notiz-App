@@ -41,6 +41,7 @@ interface MetaDoc extends Data {
   deleted?: boolean;
   pinned?: boolean;
   folder?: string;
+  cover?: string;
   by: string;
 }
 interface BlockDoc extends Data {
@@ -259,6 +260,7 @@ export class SyncEngine {
       by: this.me.clientId,
       ...(note.pinned && { pinned: true }),
       ...(note.folder && { folder: note.folder }),
+      ...(note.cover && { cover: note.cover }),
     };
     ops.push({ type: 'set', collection: 'notes', id, data: meta });
     this.metas.set(id, meta);
@@ -380,6 +382,7 @@ export class SyncEngine {
     const from = takeMeta ? meta : local!;
     if (from.pinned) next.pinned = true;
     if (from.folder) next.folder = from.folder;
+    if (from.cover) next.cover = from.cover;
 
     for (const [id, rd] of takenRemote) {
       this.knownRev.set(id, rd.rev);

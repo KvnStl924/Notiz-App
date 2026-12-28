@@ -233,7 +233,7 @@ export function NoteToolbar(props: { bottom: number; actions: ToolbarActions }) 
 /* ───────── Fotos ───────── */
 
 /** Drei Wege zum Foto: Kamera, Galerie, Dateien. Liefert die Menüpunkte und die versteckten Felder dazu. */
-export function usePhotoPicker(noteId: string, onAdd: (sources: string[]) => void, onError: (t: string) => void) {
+export function usePhotoPicker(noteId: string, onAdd: (sources: string[]) => void, onError: (t: string) => void, single = false) {
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const files = useRef<HTMLInputElement>(null);
@@ -265,8 +265,8 @@ export function usePhotoPicker(noteId: string, onAdd: (sources: string[]) => voi
   const inputs = (
     <div hidden>
       <input ref={camera} type="file" accept="image/*" capture="environment" onChange={picked} />
-      <input ref={gallery} type="file" accept="image/*" multiple onChange={picked} />
-      <input ref={files} type="file" multiple onChange={picked} />
+      <input ref={gallery} type="file" accept="image/*" multiple={!single} onChange={picked} />
+      <input ref={files} type="file" multiple={!single} onChange={picked} />
     </div>
   );
   return { items, inputs, busy };

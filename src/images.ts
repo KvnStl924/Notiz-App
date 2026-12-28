@@ -180,6 +180,34 @@ async function load(source: string, noteId: string): Promise<string | null> {
   return data;
 }
 
+const thumbs = new Map<string, string>();
+/** Kleines quadratisches Bild für die Liste; wird je Foto nur einmal berechnet. */
+export function useThumb(source: string, noteId: string): string | null {
+  const { src } = useImage(source, noteId);
+  const [, force] = useState(0);
+  useEffect(() => {
+    if (!src || thumbs.has(source)) return;
+    let off = false;
+    const img = new Image();
+    img.src = src;
+    void img
+      .decode()
+      .then(() => {
+        const c = document.createElement('canvas');
+        c.width = c.height = 168;
+        const side = Math.min(img.naturalWidth, img.naturalHeight);
+        c.getContext('2d')!.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 168, 168);
+        thumbs.set(source, c.toDataURL('image/jpeg', 0.85));
+        if (!off) force((n) => n + 1);
+      })
+      .catch(() => {});
+    return () => {
+      off = true;
+    };
+  }, [src, source]);
+  return thumbs.get(source) ?? null;
+}
+
 /** Bildadresse zu einem Block. `failed`: gerade nicht zu bekommen (es wird weiter versucht). */
 export function useImage(source: string, noteId: string): { src: string | null; failed: boolean } {
   const [state, set] = useState<{ src: string | null; failed: boolean }>({ src: null, failed: false });

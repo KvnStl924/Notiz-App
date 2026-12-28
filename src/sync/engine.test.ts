@@ -65,11 +65,11 @@ describe('Live-Sync', () => {
     const a = await device(s, 'Kevin');
     const b = await device(s, 'Isabelle');
     const item = mk.item('Erde');
-    const note = mk.note({ title: 'Baumarkt', blocks: [mk.checklist([item])], pinned: true, folder: 'Haus' });
+    const note = mk.note({ title: 'Baumarkt', blocks: [mk.checklist([item])], pinned: true, folder: 'Haus', cover: 'bild:ab:1' });
     a.notes.save(note);
     sendToShop(a.notes, a.shop, note, note.blocks);
     await settle();
-    expect(b.notes.get(note.id)).toMatchObject({ pinned: true, folder: 'Haus' });
+    expect(b.notes.get(note.id)).toMatchObject({ pinned: true, folder: 'Haus', cover: 'bild:ab:1' });
     // Isabelle tippt im Laden auf „Gekauft“
     const bought = b.shop.all()[0];
     expect(bought).toMatchObject({ refItem: item.id, name: 'Erde' });
@@ -83,10 +83,12 @@ describe('Live-Sync', () => {
     edit(a.notes, note.id, (n) => {
       delete n.pinned;
       delete n.folder;
+      delete n.cover;
     });
     await settle();
     expect(b.notes.get(note.id)!.pinned).toBeUndefined();
     expect(b.notes.get(note.id)!.folder).toBeUndefined();
+    expect(b.notes.get(note.id)!.cover).toBeUndefined();
   });
 
   it('Fotos stören den Abgleich der Blöcke nicht und lassen sich einzeln holen', async () => {

@@ -1,8 +1,8 @@
 import { createPortal } from 'preact/compat';
 import { useContext, useRef, useState } from 'preact/hooks';
-import { MoveDiagonal2, Trash2, X } from 'lucide-preact';
-import type { Block } from './model';
-import { useImage } from './images';
+import { ImagePlus, MoveDiagonal2, Trash2, Utensils, X } from 'lucide-preact';
+import type { Block, Note } from './model';
+import { useImage, useThumb } from './images';
 import { joinPics, PIC_MAX, PIC_MIN, picsOf, stripPics } from './pics';
 import { AutoText, BlockMenu, ReadOnlyCtx, Sheet } from './ui';
 
@@ -149,6 +149,56 @@ export function InlinePics(props: {
         />
       ))}
     </div>
+  );
+}
+
+/** Symbol in der Rezeptliste: das Titelbild, sonst Messer und Gabel. */
+export function RecipeIcon(props: { note: Note }) {
+  return (
+    <div class="row-icon recipe">
+      <Utensils size={22} />
+      {props.note.cover && <Thumb key={props.note.cover} source={props.note.cover} noteId={props.note.id} />}
+    </div>
+  );
+}
+function Thumb(props: { source: string; noteId: string }) {
+  const src = useThumb(props.source, props.noteId);
+  return src ? <img src={src} alt="" draggable={false} /> : null;
+}
+
+/** Titelbild oben im Rezept. Beim Bearbeiten mit Knopf zum Hinzufügen und Ändern. */
+export function Cover(props: { note: Note; readOnly: boolean; busy: boolean; onPick: (anchor: DOMRect) => void; onRemove: () => void }) {
+  const { note } = props;
+  const pick = (e: Event) => props.onPick((e.currentTarget as HTMLElement).getBoundingClientRect());
+  if (note.cover)
+    return (
+      <div class="cover">
+        <CoverImage key={note.cover} source={note.cover} noteId={note.id} onRemove={props.onRemove} />
+        {!props.readOnly && (
+          <button class="cover-change" onClick={pick}>
+            <ImagePlus size={18} /> {props.busy ? 'Moment …' : 'Ändern'}
+          </button>
+        )}
+      </div>
+    );
+  if (props.readOnly) return null;
+  return (
+    <button class="cover-add" onClick={pick}>
+      <ImagePlus size={22} /> {props.busy ? 'Bild wird vorbereitet …' : 'Titelbild hinzufügen'}
+    </button>
+  );
+}
+function CoverImage(props: { source: string; noteId: string; onRemove: () => void }) {
+  const { src, failed } = useImage(props.source, props.noteId);
+  const [open, setOpen] = useState(false);
+  if (!src) return <div class="photo-wait">{failed ? 'Bild noch nicht da, wird weiter versucht …' : 'Bild wird geladen …'}</div>;
+  return (
+    <>
+      <button class="cover-img" aria-label="Titelbild groß anzeigen" onClick={() => setOpen(true)}>
+        <img src={src} alt="" draggable={false} />
+      </button>
+      {open && <Viewer src={src} alt="" onRemove={props.onRemove} onClose={() => setOpen(false)} />}
+    </>
   );
 }
 

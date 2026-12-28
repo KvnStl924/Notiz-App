@@ -39,6 +39,8 @@ export interface Note {
   pinned?: boolean;
   /** Name des Ordners; fehlt = kein Ordner */
   folder?: string;
+  /** Titelbild (Verweis wie bei Fotos), steht in der Liste anstelle des Symbols */
+  cover?: string;
 }
 
 export const mk = {

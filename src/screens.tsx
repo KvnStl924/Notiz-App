@@ -35,7 +35,7 @@ import { writeMarkdown } from './markdown';
 import { shop, store, useNote, useNotes } from './store';
 import { ChecklistView } from './checklist-ui';
 import { dropImage, syncImages } from './images';
-import { ImageView, InlinePics } from './photo-ui';
+import { Cover, ImageView, InlinePics, RecipeIcon } from './photo-ui';
 import { joinPics, noteImages, picsOf, placePhotos, type Spot, stripPics } from './pics';
 import {
   FolderPanel, folderColor, foldersOf, MarkBadge, noteSummary, NoteToolbar, shortDate, ShopSheet, useKeyboard, usePhotoPicker,
@@ -331,9 +331,7 @@ export function ListScreen(props: { type: NoteType; onOpen: (id: string) => void
           <div class="group glass">
             {notes.map((n) => (
               <SwipeRow key={n.id} onTap={() => props.onOpen(n.id)} onDelete={() => store.remove(n.id)}>
-                <div class="row-icon" style={{ background: 'linear-gradient(160deg,#ffb340,#ff7a00)' }}>
-                  <Utensils size={22} />
-                </div>
+                <RecipeIcon note={n} />
                 <div class="row-text">
                   <div class="row-title">{n.title || 'Neues Rezept'}</div>
                   <div class="row-sub">{subtitle(n)}</div>
@@ -365,7 +363,7 @@ export function ListScreen(props: { type: NoteType; onOpen: (id: string) => void
 /* ───────────────────────── Editor ───────────────────────── */
 
 function isEmptyNote(n: Note): boolean {
-  if (n.title.trim()) return false;
+  if (n.title.trim() || n.cover) return false;
   return n.blocks.every((b) => {
     switch (b.kind) {
       case 'heading':
@@ -466,6 +464,23 @@ export function EditorScreen(props: {
     },
     (t) => showToast(t),
   );
+
+  const coverPicker = usePhotoPicker(
+    props.id,
+    ([source]) => {
+      const n = store.get(props.id);
+      if (!n) return;
+      const old = n.cover;
+      n.cover = source;
+      store.save(n);
+      if (old) dropImage(old, n.id);
+      window.setTimeout(() => void syncImages(), 1500);
+    },
+    (t) => showToast(t),
+    true,
+  );
+  const pickCover = (anchor: DOMRect) =>
+    setMenu({ anchor, items: coverPicker.items.map((x) => ({ ...x, icon: <ImagePlus size={20} /> })) });
 
   // Notiz verschwunden (z. B. vom anderen Gerät gelöscht): zurück zur Liste
   useEffect(() => {
@@ -667,7 +682,13 @@ export function EditorScreen(props: {
       anchor: moreRef.current!.getBoundingClientRect(),
       items: [
         ...(note.type === 'recipe'
-          ? [{ label: 'Zur Einkaufsliste', icon: <ShoppingCart size={20} />, onSelect: addToShopping }]
+          ? [{ label: 'Zur Einkaufsliste', icon: <ShoppingCart size={20} />, onSelect: addToShopping },
+              {
+                label: note.cover ? 'Titelbild ändern' : 'Titelbild hinzufügen',
+                icon: <ImagePlus size={20} />,
+                // erst nach dem Schließen dieses Menüs öffnen
+                onSelect: () => pickCover(moreRef.current!.getBoundingClientRect()),
+              }]
           : [
               { label: 'In die Einkaufsliste', icon: <ShoppingCart size={20} />, onSelect: () => setShopOpen(true) },
               {
@@ -809,6 +830,18 @@ export function EditorScreen(props: {
           }}
         />
 
+        {!isNote && (
+          <Cover
+            note={note}
+            readOnly={readOnly}
+            busy={coverPicker.busy}
+            onPick={pickCover}
+            onRemove={() => {
+              delete note.cover;
+              update();
+            }}
+          />
+        )}
         {note.type === 'recipe' && readOnly && (
           <>
             <InfoRow note={note} factor={factor} />
@@ -949,6 +982,7 @@ export function EditorScreen(props: {
       </ScaleCtx.Provider>
 
       {photos.inputs}
+      {coverPicker.inputs}
       {isNote && <NoteToolbar bottom={keyboard} actions={toolbar} />}
       {folderOpen && (
         <FolderPanel
