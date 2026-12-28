@@ -1,4 +1,5 @@
 import { type Block, type Note, type ShopItem, newId } from './model';
+import { stripPics } from './pics';
 import { scaleAmount, shopAmount } from './units';
 
 export interface Ingredient {
@@ -40,11 +41,11 @@ export function ingredientsOf(note: Note): Ingredient[] {
   const seen = new Set<string>();
   const out: Ingredient[] = [];
   for (const row of t.rows) {
-    const n = (row[name] ?? '').trim();
+    const n = stripPics(row[name] ?? '').trim();
     if (!n) continue;
     const amount = [qty, unit]
       .filter((i) => i >= 0)
-      .map((i) => (row[i] ?? '').trim())
+      .map((i) => stripPics(row[i] ?? '').trim())
       .filter(Boolean)
       .join(' ');
     const key = n.toLowerCase() + '|' + amount.toLowerCase();

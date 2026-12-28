@@ -1,5 +1,6 @@
 import { type Block, type CheckItem, type Mark, type Note, type ShopItem, mk, newId } from './model';
 import { foodOf } from './foods';
+import { stripPics } from './pics';
 import { stripRich } from './rich';
 import type { NoteStore, ShopStore } from './store';
 import { parseAmount, unitWord } from './units';
@@ -30,7 +31,7 @@ export function sectionBlocks(note: Note, headingId: string): Block[] {
 }
 
 const hasEntries = (b: Block) =>
-  b.kind === 'checklist' ? b.items.some((i) => i.text.trim()) : b.kind === 'table' ? b.rows.some((r) => r.some((c) => c.trim())) : false;
+  b.kind === 'checklist' ? b.items.some((i) => stripPics(i.text).trim()) : b.kind === 'table' ? b.rows.some((r) => r.some((c) => stripPics(c).trim())) : false;
 
 /**
  * Blöcke, deren Inhalt auf die Einkaufsliste gehört. Freier Text zählt nur in Abschnitten ohne Checkliste und
@@ -128,10 +129,10 @@ export function sendToShop(store: NoteStore, shop: ShopStore, note: Note, blocks
     } else if (list.kind === 'table') {
       const c = tableCols(list.header);
       list.rows.forEach((r, i) => {
-        const name = (r[c.name] ?? '').trim();
+        const name = stripPics(r[c.name] ?? '').trim();
         if (!name) return;
         if ((list as Extract<Block, { kind: 'table' }>).marks?.[i]) res.done++;
-        else put(c.qty >= 0 ? (r[c.qty] ?? '').trim() : '', name, list.id);
+        else put(c.qty >= 0 ? stripPics(r[c.qty] ?? '').trim() : '', name, list.id);
       });
     }
   }
@@ -154,7 +155,7 @@ export function markInNote(store: NoteStore, item: ShopItem) {
     else delete it.mark;
   } else if (b.kind === 'table') {
     const col = tableCols(b.header).name;
-    const i = b.rows.findIndex((r) => (r[col] ?? '').trim().toLowerCase() === item.name.toLowerCase());
+    const i = b.rows.findIndex((r) => stripPics(r[col] ?? '').trim().toLowerCase() === item.name.toLowerCase());
     if (i < 0) return;
     b.marks = b.rows.map((_, j) => (j === i ? (mark ?? '') : (b.marks?.[j] ?? '')));
   } else return;

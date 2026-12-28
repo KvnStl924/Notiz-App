@@ -124,6 +124,10 @@ export async function syncImages() {
       const ref = parseImageRef(g.source);
       const note = store.get(g.noteId);
       if (!ref || (note && hasImage(note, g.source))) continue; // wiederhergestellt: behalten
+      if (g.after && g.after > Date.now()) {
+        left.push(g);
+        continue;
+      }
       if (sync.saved) {
         // Nur löschen, wenn sicher ist, dass das Foto nirgends mehr gebraucht wird
         if (!engine || sync.view !== 'online' || (!note && !engine.isDeleted(g.noteId))) {
@@ -143,11 +147,12 @@ export async function syncImages() {
   }
 }
 
-/** Foto gehört nicht mehr zur Notiz (Block gelöscht). */
+const UNDO = 15_000;
+/** Foto gehört nicht mehr zur Notiz (gelöscht, auch mit Zeile, Eintrag oder Block). */
 export function dropImage(source: string, noteId: string) {
   if (!parseImageRef(source)) return;
-  setGoneImages([...goneImages(), { source, noteId }]);
-  window.setTimeout(() => void syncImages(), 1500);
+  setGoneImages([...goneImages(), { source, noteId, after: Date.now() + UNDO }]);
+  window.setTimeout(() => void syncImages(), UNDO + 500);
 }
 
 export function startImageSync() {

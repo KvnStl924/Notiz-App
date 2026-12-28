@@ -2,6 +2,8 @@ import { useContext, useRef, useState } from 'preact/hooks';
 import { GripVertical, Plus } from 'lucide-preact';
 import { type Block, type CheckItem, mk } from './model';
 import { MarkBadge } from './note-ui';
+import { InlinePics } from './photo-ui';
+import { joinPics, picsOf, stripPics } from './pics';
 import { fieldOf, focusField, RichText } from './rich-ui';
 import { AutoText, BlockMenu, CheckCircle, ReadOnlyCtx } from './ui';
 
@@ -13,6 +15,7 @@ type Checklist = Extract<Block, { kind: 'checklist' }>;
  */
 export function ChecklistView(props: {
   b: Checklist;
+  noteId: string;
   focus: boolean;
   rich: boolean;
   update: () => void;
@@ -88,12 +91,13 @@ export function ChecklistView(props: {
   };
 
   const row = (it: CheckItem, idx: number) => {
+    const pics = picsOf(it.text);
     const shared = {
-      value: it.text,
+      value: stripPics(it.text),
       placeholder: 'Eintrag',
       autoFocus: focusItem === it.id,
       onInput: (v: string) => {
-        it.text = v;
+        it.text = joinPics(v, pics);
         update();
       },
       onEnter: () => {
@@ -103,7 +107,7 @@ export function ChecklistView(props: {
         } else insertAfter(it, ['']);
       },
       onBackspaceEmpty: () => {
-        if (b.items.length < 2) return;
+        if (b.items.length < 2 || pics.length) return;
         // erst den Cursor umsetzen, dann entfernen: so bleibt die Tastatur offen
         const near = open[idx - 1] ?? open[idx + 1];
         if (near) focusField(fieldOf('item', near.id));
@@ -130,6 +134,14 @@ export function ChecklistView(props: {
             <GripVertical size={18} />
           </span>
         )}
+        <InlinePics
+          text={it.text}
+          noteId={props.noteId}
+          onChange={(t) => {
+            it.text = t;
+            update();
+          }}
+        />
       </div>
     );
   };

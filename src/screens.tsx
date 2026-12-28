@@ -35,11 +35,13 @@ import { writeMarkdown } from './markdown';
 import { shop, store, useNote, useNotes } from './store';
 import { ChecklistView } from './checklist-ui';
 import { dropImage, syncImages } from './images';
+import { ImageView, InlinePics } from './photo-ui';
+import { joinPics, noteImages, picsOf, placePhotos, type Spot, stripPics } from './pics';
 import {
-  FolderPanel, folderColor, foldersOf, ImageView, MarkBadge, noteSummary, NoteToolbar, shortDate, ShopSheet, useKeyboard, usePhotoPicker,
+  FolderPanel, folderColor, foldersOf, MarkBadge, noteSummary, NoteToolbar, shortDate, ShopSheet, useKeyboard, usePhotoPicker,
 } from './note-ui';
 import { sectionBlocks, sendToShop, shoppable, textToItems, toggleInNote } from './note-shop';
-import { fieldOf, focusField, RichText, selectedLines } from './rich-ui';
+import { fieldOf, focusField, RichText, selectedLines, splitAtCursor } from './rich-ui';
 import { stripRich } from './rich';
 import { sync, usePresence } from './sync/manager';
 import { ImportPanel } from './import-ui';
@@ -159,9 +161,9 @@ function plain(n: Note): string {
         case 'checklist':
           return b.items.map((i) => stripRich(i.text)).join(' ');
         case 'steps':
-          return b.steps.join(' ');
+          return b.steps.map(stripPics).join(' ');
         case 'table':
-          return [...b.header, ...b.rows.flat()].join(' ');
+          return [...b.header, ...b.rows.flat().map(stripPics)].join(' ');
         default:
           return '';
       }
@@ -446,6 +448,10 @@ export function EditorScreen(props: {
   const [shopOpen, setShopOpen] = useState(false);
   /** Block, in dem zuletzt geschrieben wurde: dort setzt die Leiste an */
   const current = useRef<string | null>(null);
+  /** Stelle, an der beim Öffnen des Foto-Menüs geschrieben wurde: dort kommt das Foto hin */
+  const spot = useRef<Spot | null>(null);
+  const images = useRef<string[]>([]);
+  images.current = note ? noteImages(note) : [];
   const [typing, setTyping] = useState(false);
   const keyboard = useKeyboard();
   const photos = usePhotoPicker(
@@ -453,7 +459,8 @@ export function EditorScreen(props: {
     (sources) => {
       const n = store.get(props.id);
       if (!n) return;
-      insertBlocks(n, sources.map((s) => mk.image(s)));
+      if (!spot.current || !placePhotos(n, spot.current, sources)) insertBlocks(n, sources.map((s) => mk.image(s)));
+      spot.current = null;
       store.save(n);
       window.setTimeout(() => void syncImages(), 1500);
     },
@@ -489,6 +496,10 @@ export function EditorScreen(props: {
   if (!note) return null;
   const isNote = note.type === 'note';
   const update = () => {
+    // Fotos, die mit einer Zeile, einem Eintrag oder Block verschwunden sind, auch aus dem Speicher nehmen
+    const left = noteImages(note);
+    for (const s of images.current) if (!left.includes(s)) dropImage(s, note.id);
+    images.current = left;
     store.save(note);
     force((n) => n + 1);
   };
@@ -560,6 +571,27 @@ export function EditorScreen(props: {
     update();
     setFocusId(next.id);
   };
+  const findSpot = (): Spot | null => {
+    const el = document.activeElement as HTMLElement | null;
+    const b = note.blocks.find((x) => x.id === el?.closest<HTMLElement>('[data-block]')?.dataset.block);
+    if (!el || !b) return null;
+    const at = (name: string) => el.closest<HTMLElement>(`[data-${name}]`)?.dataset[name];
+    if (b.kind === 'checklist') {
+      const item = at('item');
+      return item ? { kind: 'item', block: b.id, item } : null;
+    }
+    if (b.kind === 'steps') {
+      const index = Number(at('step') ?? -1);
+      return index in b.steps ? { kind: 'step', block: b.id, index, text: b.steps[index] } : null;
+    }
+    if (b.kind === 'table') {
+      const [row, col] = (at('cell') ?? '-1,-1').split(',').map(Number);
+      const text = b.rows[row]?.[col];
+      return text === undefined ? null : { kind: 'cell', block: b.id, row, col, text };
+    }
+    const cut = b.kind === 'text' ? splitAtCursor(el) : null;
+    return cut && b.kind === 'text' ? { kind: 'text', block: b.id, text: b.text, before: cut[0], after: cut[1] } : null;
+  };
   const here = () => note.blocks.find((b) => b.id === current.current);
   const toolbar = {
     checklist: () => {
@@ -567,7 +599,11 @@ export function EditorScreen(props: {
       if (b?.kind === 'heading') return turnInto(b, mk.checklist([mk.item(b.text)]));
       if (b?.kind === 'checklist') {
         // Einzelner Eintrag: zurück zu normalem Text, sonst ein neuer Eintrag
-        if (b.items.length === 1) return turnInto(b, mk.text(b.items[0].text));
+        if (b.items.length === 1) {
+          const { text } = b.items[0];
+          note.blocks.splice(note.blocks.indexOf(b) + 1, 0, ...picsOf(text).map((p) => mk.image(p.source)));
+          return turnInto(b, mk.text(stripPics(text)));
+        }
         const it = mk.item();
         b.items.push(it);
         update();
@@ -583,7 +619,10 @@ export function EditorScreen(props: {
     },
     table: () => insert(mk.table(['Spalte 1', 'Spalte 2'], [['', '']])),
     steps: () => insert(mk.steps()),
-    photo: (anchor: DOMRect) => setMenu({ anchor, items: photos.items.map((x) => ({ ...x, icon: <ImagePlus size={20} /> })) }),
+    photo: (anchor: DOMRect) => {
+      spot.current = findSpot();
+      setMenu({ anchor, items: photos.items.map((x) => ({ ...x, icon: <ImagePlus size={20} /> })) });
+    },
   };
   /** Unterhalb des Textes getippt: dort weiterschreiben. */
   const writeAtEnd = () => {
@@ -604,7 +643,8 @@ export function EditorScreen(props: {
     showToast(text, r.added || r.already ? { label: 'Anzeigen', run: props.onShowShopping } : undefined);
   };
 
-  const showAddMenu = () =>
+  const showAddMenu = () => {
+    spot.current = findSpot();
     setMenu({
       anchor: plusRef.current!.getBoundingClientRect(),
       items: [
@@ -620,6 +660,7 @@ export function EditorScreen(props: {
         ...photos.items.map((x, i) => ({ ...x, icon: <ImagePlus size={20} />, separatorBefore: i === 0 })),
       ],
     });
+  };
 
   const showMoreMenu = () =>
     setMenu({
@@ -688,7 +729,6 @@ export function EditorScreen(props: {
       onSelect: () => {
         note.blocks.splice(i, 1);
         update();
-        if (b.kind === 'image') dropImage(b.source, note.id);
       },
     });
     setMenu({ anchor, items });
@@ -719,7 +759,7 @@ export function EditorScreen(props: {
                 </button>
               )
             ) : (
-              <button ref={plusRef} class="nav-btn round tint" onClick={showAddMenu} aria-label="Block hinzufügen">
+              <button ref={plusRef} class="nav-btn round tint" onMouseDown={(e) => e.preventDefault()} onClick={showAddMenu} aria-label="Block hinzufügen">
                 <Plus size={24} strokeWidth={2.2} />
               </button>
             )}
@@ -1002,6 +1042,7 @@ function BlockView(props: {
       return (
         <ChecklistView
           b={b}
+          noteId={props.note.id}
           focus={props.focus}
           rich={isNote}
           update={update}
@@ -1027,9 +1068,9 @@ function BlockView(props: {
         />
       );
     case 'steps':
-      return <StepsView b={b} focus={props.focus} update={update} />;
+      return <StepsView b={b} noteId={props.note.id} focus={props.focus} update={update} />;
     case 'table':
-      return <TableView b={b} update={update} ask={props.ask} readOnly={props.readOnly} />;
+      return <TableView b={b} noteId={props.note.id} update={update} ask={props.ask} readOnly={props.readOnly} />;
 
     case 'image':
       return <ImageView b={b} noteId={props.note.id} readOnly={props.readOnly} update={update} onRemove={props.remove} />;
@@ -1045,7 +1086,7 @@ interface Ask {
   run: () => void;
 }
 
-function StepsView(props: { b: Of<'steps'>; focus: boolean; update: () => void }) {
+function StepsView(props: { b: Of<'steps'>; noteId: string; focus: boolean; update: () => void }) {
   const { b, update } = props;
   const readOnly = useContext(ReadOnlyCtx);
   const factor = useContext(ScaleCtx);
@@ -1067,6 +1108,7 @@ function StepsView(props: { b: Of<'steps'>; focus: boolean; update: () => void }
           <div
             class={'li' + (readOnly ? ' tappable' : '') + (isDone(idx) ? ' step-done' : '')}
             key={idx}
+            data-step={idx}
             onClick={() => {
               if (!readOnly) return;
               syncDone()[idx] = !b.done![idx];
@@ -1075,12 +1117,12 @@ function StepsView(props: { b: Of<'steps'>; focus: boolean; update: () => void }
           >
             <div class="step-num">{isDone(idx) ? <Check size={14} strokeWidth={3.4} /> : idx + 1}</div>
             <AutoText
-              value={readOnly ? convertInText(scaleInText(s, factor)) : s}
+              value={readOnly ? convertInText(scaleInText(stripPics(s), factor)) : stripPics(s)}
               placeholder={`Schritt ${idx + 1}`}
               autoFocus={focusIdx === idx}
               enterKeyHint="next"
               onInput={(v) => {
-                b.steps[idx] = v;
+                b.steps[idx] = joinPics(v, picsOf(s));
                 update();
               }}
               onEnter={() => {
@@ -1090,12 +1132,20 @@ function StepsView(props: { b: Of<'steps'>; focus: boolean; update: () => void }
                 update();
               }}
               onBackspaceEmpty={() => {
-                if (b.steps.length > 1) {
+                if (b.steps.length > 1 && !picsOf(s).length) {
                   syncDone().splice(idx, 1);
                   b.steps.splice(idx, 1);
                   setFocusIdx(Math.max(0, idx - 1));
                   update();
                 }
+              }}
+            />
+            <InlinePics
+              text={s}
+              noteId={props.noteId}
+              onChange={(t) => {
+                b.steps[idx] = t;
+                update();
               }}
             />
           </div>
@@ -1130,16 +1180,22 @@ function StepsView(props: { b: Of<'steps'>; focus: boolean; update: () => void }
   );
 }
 
-function TableView(props: { b: Of<'table'>; update: () => void; ask: (a: Ask) => void; readOnly: boolean }) {
+function TableView(props: { b: Of<'table'>; noteId: string; update: () => void; ask: (a: Ask) => void; readOnly: boolean }) {
   const { b, update } = props;
   const ro = props.readOnly;
   const factor = useContext(ScaleCtx);
   const nameCol = nameColumn(b.header);
   const isQty = (c: number) => b.header[c]?.trim().toLowerCase() === 'menge';
   const cols = b.header.length;
+  // Spalten wachsen mit dem breitesten Foto darin, auch schon während des Ziehens
+  const [live, setLive] = useState<{ col: number; w: number } | null>(null);
+  const colWidth = (c: number) => {
+    const widest = Math.max(live?.col === c ? live.w : 0, ...b.rows.flatMap((r) => picsOf(r[c] ?? '').map((p) => p.width)));
+    return Math.max(96, widest + 26);
+  };
   // Zutaten im Lesemodus in Supermarkt-Reihenfolge; beim Bearbeiten bleibt die eigene Reihenfolge
   const qtyCol = b.header.findIndex((_, c) => isQty(c));
-  const rows = ro && qtyCol >= 0 ? sortByAisle(b.rows, (r) => r[nameCol] ?? '', (r) => r[qtyCol] ?? '') : b.rows;
+  const rows = ro && qtyCol >= 0 ? sortByAisle(b.rows, (r) => stripPics(r[nameCol] ?? ''), (r) => stripPics(r[qtyCol] ?? '')) : b.rows;
 
   const removeColumn = (c: number) => {
     const run = () => {
@@ -1156,7 +1212,7 @@ function TableView(props: { b: Of<'table'>; update: () => void; ask: (a: Ask) =>
   return (
     <div class="card glass">
       <div class="table-scroll">
-        <div class="tbl" style={{ gridTemplateColumns: `repeat(${cols}, minmax(96px, 1fr))${ro ? '' : ' 44px'}` }}>
+        <div class="tbl" style={{ gridTemplateColumns: b.header.map((_, c) => `minmax(${colWidth(c)}px, 1fr)`).join(' ') + (ro ? '' : ' 44px') }}>
           {b.header.map((h, c) => (
             <div class="th" key={'h' + c}>
               <AutoText
@@ -1174,25 +1230,34 @@ function TableView(props: { b: Of<'table'>; update: () => void; ask: (a: Ask) =>
           {rows.map((r, ri) => (
             <Fragment key={'r' + ri}>
               {r.map((cell, c) => (
-                <div key={`c${ri}-${c}`}>
+                <div key={`c${ri}-${c}`} data-cell={`${ri},${c}`}>
                   {isQty(c) ? (
                     <AutoText
-                      value={ro ? shopAmount(scaleAmount(cell, factor), r[nameCol] ?? '') : cell}
+                      value={ro ? shopAmount(scaleAmount(stripPics(cell), factor), stripPics(r[nameCol] ?? '')) : stripPics(cell)}
                       placeholder="z. B. 2 TL"
                       onInput={(v) => {
-                        r[c] = v;
+                        r[c] = joinPics(v, picsOf(cell));
                         update();
                       }}
                     />
                   ) : (
                     <AutoText
-                      value={cell}
+                      value={stripPics(cell)}
                       onInput={(v) => {
-                        r[c] = v;
+                        r[c] = joinPics(v, picsOf(cell));
                         update();
                       }}
                     />
                   )}
+                  <InlinePics
+                    text={cell}
+                    noteId={props.noteId}
+                    onLive={(w) => setLive(w === null ? null : { col: c, w })}
+                    onChange={(t) => {
+                      r[c] = t;
+                      update();
+                    }}
+                  />
                   {!ro && c === 0 && <MarkBadge mark={b.marks?.[ri]} />}
                 </div>
               ))}

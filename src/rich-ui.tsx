@@ -1,5 +1,5 @@
 import { useContext, useLayoutEffect, useRef } from 'preact/hooks';
-import { colorCss, htmlToRich, richToHtml, type Color } from './rich';
+import { colorCss, colorOf, htmlToRich, richToHtml, type Color } from './rich';
 import { ReadOnlyCtx } from './ui';
 
 /** Setzt den Cursor ans Ende eines Feldes und holt die Tastatur. */
@@ -37,12 +37,67 @@ export function selectedLines(el: HTMLElement): [number, number] {
   return [lines(r.startContainer, r.startOffset), lines(r.endContainer, r.endOffset)];
 }
 
+/** Text vor und nach dem Cursor. */
+export function splitAtCursor(el: HTMLElement): [string, string] | null {
+  if (el instanceof HTMLTextAreaElement) return [el.value.slice(0, el.selectionStart), el.value.slice(el.selectionEnd)];
+  const s = getSelection();
+  if (!s?.rangeCount || !el.contains(s.anchorNode)) return null;
+  const r = s.getRangeAt(0);
+  const part = (from: boolean) => {
+    const q = document.createRange();
+    q.selectNodeContents(el);
+    if (from) q.setStart(r.endContainer, r.endOffset);
+    else q.setEnd(r.startContainer, r.startOffset);
+    return htmlToRich(q.cloneContents());
+  };
+  return [part(false), part(true)];
+}
+
 export type Format = 'bold' | 'italic' | Color | 'none';
+/**
+ * Cursor steht (ohne Auswahl) in einer Farbmarkierung: Markierung dort teilen und den Cursor dazwischen setzen.
+ * Der Browser selbst legt neue Farben nur in die alte hinein, „keine Farbe“ bliebe dadurch wirkungslos.
+ */
+function leaveColor(): boolean {
+  const s = getSelection();
+  if (!s?.isCollapsed || !s.anchorNode) return false;
+  let mark: HTMLElement | null = null;
+  for (let n: Node | null = s.anchorNode; n && !(n as HTMLElement).classList?.contains('rich'); n = n.parentNode)
+    if (n instanceof HTMLElement && n.style.backgroundColor && colorOf(n.style.backgroundColor)) mark = n;
+  if (!mark) return false;
+  const was = { bold: document.queryCommandState('bold'), italic: document.queryCommandState('italic') };
+  const r = document.createRange();
+  r.setStart(s.anchorNode, s.anchorOffset);
+  r.setEndAfter(mark);
+  const rest = r.extractContents();
+  const gap = document.createTextNode('\u200b'); // unsichtbarer Halt für den Cursor, wird nicht gespeichert
+  mark.after(gap);
+  if (rest.textContent) gap.after(rest);
+  if (!mark.textContent) mark.remove();
+  s.collapse(gap, 1);
+  for (const k of ['bold', 'italic'] as const) if (document.queryCommandState(k) !== was[k]) document.execCommand(k);
+  return true;
+}
+
 /** Auswahl formatieren (ohne Auswahl gilt es für das, was als Nächstes getippt wird). */
 export function applyFormat(f: Format) {
   document.execCommand('styleWithCSS', false, 'false');
   if (f === 'bold' || f === 'italic') document.execCommand(f);
+  else if (leaveColor() && f === 'none') return;
   else document.execCommand('hiliteColor', false, f === 'none' ? 'transparent' : colorCss(f));
+}
+
+/** Was am Cursor gerade gilt, auch wenn es eben erst gewählt und noch nichts getippt wurde. */
+export function currentFormat(): { b: boolean; i: boolean; h?: Color; head: boolean; list: boolean } {
+  const el = document.activeElement;
+  const at = { head: !!el?.classList.contains('h-input'), list: !!el?.closest('[data-item]') };
+  if (!el?.classList.contains('rich')) return { b: false, i: false, ...at };
+  return {
+    ...at,
+    b: document.queryCommandState('bold'),
+    i: document.queryCommandState('italic'),
+    h: colorOf(String(document.queryCommandValue('backColor') || '')),
+  };
 }
 
 /** Textfeld mit Formatierung. Gespeichert wird Markdown (siehe rich.ts). */

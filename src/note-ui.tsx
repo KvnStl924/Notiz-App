@@ -1,15 +1,15 @@
-import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import {
-  Bold, Check, Folder, FolderOpen, Heading, Highlighter, ImagePlus, Italic, ListChecks, ListOrdered, ShoppingCart, Table2, Trash2, X,
+  Bold, Check, Folder, FolderOpen, Heading, Highlighter, ImagePlus, Italic, ListChecks, ListOrdered, ShoppingCart, Table2, X,
 } from 'lucide-preact';
 import type { Block, Note } from './model';
-import { addImage, dropImage, useImage } from './images';
-import { applyFormat, type Format } from './rich-ui';
+import { addImage } from './images';
+import { noteImages, stripPics } from './pics';
+import { applyFormat, currentFormat, type Format } from './rich-ui';
 import { COLORS, colorCss, stripRich, type Color } from './rich';
 import { sectionBlocks, shoppable } from './note-shop';
 import { store } from './store';
-import { AutoText, BlockMenu, type MenuItem, Sheet } from './ui';
+import { type MenuItem, Sheet } from './ui';
 
 /* ───────── Übersicht ───────── */
 
@@ -32,13 +32,11 @@ export function noteSummary(n: Note): { text: string; done: number; total: numbe
   const lines: string[] = [];
   let done = 0;
   let total = 0;
-  let photos = 0;
   for (const b of n.blocks) {
     if (b.kind === 'text') lines.push(...b.text.split('\n').map(stripRich));
     else if (b.kind === 'heading') lines.push(b.text);
-    else if (b.kind === 'steps') lines.push(...b.steps);
-    else if (b.kind === 'image') photos++;
-    else if (b.kind === 'table') lines.push(...b.rows.map((r) => r.filter((c) => c.trim()).join(' ')));
+    else if (b.kind === 'steps') lines.push(...b.steps.map(stripPics));
+    else if (b.kind === 'table') lines.push(...b.rows.map((r) => r.map(stripPics).filter((c) => c.trim()).join(' ')));
     else if (b.kind === 'checklist') {
       const items = b.items.filter((i) => i.text.trim());
       total += items.length;
@@ -46,7 +44,7 @@ export function noteSummary(n: Note): { text: string; done: number; total: numbe
       lines.push(...items.filter((i) => !i.done).map((i) => stripRich(i.text)));
     }
   }
-  return { text: lines.map((l) => l.trim()).filter(Boolean).slice(0, 6).join(' · '), done, total, photos };
+  return { text: lines.map((l) => l.trim()).filter(Boolean).slice(0, 6).join(' · '), done, total, photos: noteImages(n).length };
 }
 
 /* ───────── Ordner ───────── */
@@ -160,20 +158,21 @@ export interface ToolbarActions {
 
 export function NoteToolbar(props: { bottom: number; actions: ToolbarActions }) {
   const [colors, setColors] = useState(false);
-  const [on, setOn] = useState({ b: false, i: false });
+  const [on, setOn] = useState(currentFormat);
+  const refresh = () => {
+    const n = currentFormat();
+    setOn((o) => (o.b === n.b && o.i === n.i && o.h === n.h && o.head === n.head && o.list === n.list ? o : n));
+  };
   useEffect(() => {
-    const f = () => {
-      const rich = document.activeElement?.classList.contains('rich');
-      const b = !!rich && document.queryCommandState('bold');
-      const i = !!rich && document.queryCommandState('italic');
-      setOn((o) => (o.b === b && o.i === i ? o : { b, i }));
-    };
-    document.addEventListener('selectionchange', f);
-    return () => document.removeEventListener('selectionchange', f);
+    const f = refresh;
+    const events = ['selectionchange', 'focusin', 'focusout'];
+    events.forEach((e) => document.addEventListener(e, f));
+    return () => events.forEach((e) => document.removeEventListener(e, f));
   }, []);
   const a = props.actions;
   const fmt = (f: Format) => () => {
     applyFormat(f);
+    refresh(); // ohne Auswahl meldet der Browser die Änderung erst beim Tippen
     if (f !== 'bold' && f !== 'italic') setColors(false);
   };
   return (
@@ -188,7 +187,7 @@ export function NoteToolbar(props: { bottom: number; actions: ToolbarActions }) 
       {colors ? (
         <>
           {(Object.keys(COLORS) as Color[]).map((c) => (
-            <button key={c} aria-label={`Markieren: ${c === 'gruen' ? 'grün' : c}`} onClick={fmt(c)}>
+            <button key={c} class={on.h === c ? 'on' : ''} aria-pressed={on.h === c} aria-label={`Markieren: ${c === 'gruen' ? 'grün' : c}`} onClick={fmt(c)}>
               <i class="swatch" style={{ background: colorCss(c).replace('0.38', '1') }} />
             </button>
           ))}
@@ -201,7 +200,7 @@ export function NoteToolbar(props: { bottom: number; actions: ToolbarActions }) 
         </>
       ) : (
         <>
-          <button aria-label="Checkliste" onClick={a.checklist}>
+          <button aria-label="Checkliste" aria-pressed={on.list} class={on.list ? 'on' : ''} onClick={a.checklist}>
             <ListChecks size={23} />
           </button>
           <button aria-label="Fett" aria-pressed={on.b} class={on.b ? 'on' : ''} onClick={fmt('bold')}>
@@ -210,10 +209,10 @@ export function NoteToolbar(props: { bottom: number; actions: ToolbarActions }) 
           <button aria-label="Kursiv" aria-pressed={on.i} class={on.i ? 'on' : ''} onClick={fmt('italic')}>
             <Italic size={21} />
           </button>
-          <button aria-label="Farbig markieren" onClick={() => setColors(true)}>
+          <button aria-label="Farbig markieren" aria-pressed={!!on.h} style={on.h && { background: colorCss(on.h) }} onClick={() => setColors(true)}>
             <Highlighter size={21} />
           </button>
-          <button aria-label="Überschrift" onClick={a.heading}>
+          <button aria-label="Überschrift" aria-pressed={on.head} class={on.head ? 'on' : ''} onClick={a.heading}>
             <Heading size={21} />
           </button>
           <button aria-label="Foto" onClick={(e) => a.photo(e.currentTarget.getBoundingClientRect())}>
@@ -271,90 +270,6 @@ export function usePhotoPicker(noteId: string, onAdd: (sources: string[]) => voi
     </div>
   );
   return { items, inputs, busy };
-}
-
-export function ImageView(props: {
-  b: Extract<Block, { kind: 'image' }>;
-  noteId: string;
-  readOnly: boolean;
-  update: () => void;
-  onRemove: () => void;
-}) {
-  const { b } = props;
-  const { src, failed } = useImage(b.source, props.noteId);
-  const [open, setOpen] = useState(false);
-  const [zoom, setZoom] = useState(false);
-  const [ask, setAsk] = useState(false);
-  return (
-    <>
-      <div class="card glass photo">
-        {src ? (
-          <button class="photo-btn" onClick={() => setOpen(true)} aria-label="Foto groß anzeigen">
-            <img src={src} alt={b.caption} />
-          </button>
-        ) : (
-          <div class="photo-wait">{failed ? 'Foto noch nicht da, wird weiter versucht …' : 'Foto wird geladen …'}</div>
-        )}
-        {(!props.readOnly || b.caption) && (
-          <div class="add-row">
-          <AutoText
-            class="photo-cap"
-            value={b.caption}
-            placeholder="Beschriftung"
-            singleLine
-            onInput={(v) => {
-              b.caption = v;
-              props.update();
-            }}
-          />
-          <BlockMenu />
-          </div>
-        )}
-      </div>
-      {open && src && createPortal(
-        // über den ganzen Bildschirm, nicht nur im Block
-        <div class="viewer" role="dialog" aria-label="Foto">
-          <div class={'viewer-img' + (zoom ? ' zoom' : '')} onClick={() => setZoom(!zoom)}>
-            <img src={src} alt={b.caption} />
-          </div>
-          <div class="viewer-bar">
-            {!props.readOnly && (
-              <button class="nav-btn round" aria-label="Foto löschen" onClick={() => setAsk(true)}>
-                <Trash2 size={22} />
-              </button>
-            )}
-            <button
-              class="nav-btn round"
-              aria-label="Schließen"
-              onClick={() => {
-                setOpen(false);
-                setZoom(false);
-              }}
-            >
-              <X size={24} />
-            </button>
-          </div>
-          {ask && (
-            <Sheet
-              title="Das Foto wird aus der Notiz gelöscht, auf beiden Handys."
-              actions={[
-                {
-                  label: 'Foto löschen',
-                  destructive: true,
-                  onSelect: () => {
-                    props.onRemove();
-                    dropImage(b.source, props.noteId);
-                  },
-                },
-              ]}
-              onClose={() => setAsk(false)}
-            />
-          )}
-        </div>,
-        document.querySelector('.screen.top') ?? document.getElementById('app')!,
-      )}
-    </>
-  );
 }
 
 /** Kennzeichnung eines Eintrags von der Einkaufsliste. */

@@ -1550,6 +1550,10 @@ svg {
   background: var(--fill);
   color: var(--tint);
 }
+.note-bar button.on {
+  background: var(--tint);
+  color: #fff;
+}
 .swatch {
   width: 26px;
   height: 26px;
@@ -1670,6 +1674,86 @@ svg {
 .viewer-bar .nav-btn {
   background: rgba(60, 60, 67, 0.72);
   color: #fff;
+}
+
+.photo-size {
+  position: relative;
+}
+.photo-size.small {
+  padding: 12px 0 12px 12px;
+}
+.photo-size.small img {
+  border-radius: 12px;
+}
+.photo-size > .resize {
+  right: 8px;
+  bottom: 8px;
+}
+.photo-size.small > .resize {
+  right: -8px;
+  bottom: 4px;
+}
+/* Griff zum Ändern der Größe */
+.resize {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(60, 60, 67, 0.78);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+  touch-action: none;
+  cursor: nwse-resize;
+}
+.resize::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+/* Fotos in Tabellen, Listen und Schritten */
+.pics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0 4px;
+}
+.pic {
+  position: relative;
+  display: block;
+  max-width: 100%;
+}
+.pic-btn,
+.pic-btn img,
+.pic-wait {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+}
+.pic-btn img {
+  height: auto;
+  -webkit-touch-callout: none;
+}
+.pic-wait {
+  aspect-ratio: 4 / 3;
+  background: var(--fill);
+}
+.li:has(> .pics) {
+  flex-wrap: wrap;
+}
+.li:has(> .pics) > textarea,
+.li:has(> .pics) > .rich {
+  flex: 1 1 0;
+  width: 0;
+}
+.li > .pics {
+  flex: 0 0 100%;
+  padding: 0 0 4px 36px;
+  margin-top: -4px;
 }
 
 /* Ordner */

@@ -25,7 +25,8 @@ export type Block =
   | { kind: 'table'; id: string; header: string[]; rows: string[][]; marks?: (Mark | '')[] }
   /** `done` ist der Koch-Fortschritt (Schritt abgehakt), gleich lang wie `steps`; steht nicht im Markdown */
   | { kind: 'steps'; id: string; steps: string[]; done?: boolean[] }
-  | { kind: 'image'; id: string; source: string; caption: string };
+  /** `width` in Prozent, fehlt = volle Breite; steht nicht im Markdown */
+  | { kind: 'image'; id: string; source: string; caption: string; width?: number };
 
 export interface Note {
   id: string;

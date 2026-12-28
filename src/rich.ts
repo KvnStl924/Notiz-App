@@ -1,3 +1,5 @@
+import { stripPics } from './pics';
+
 /**
  * Formatierter Text in Notizen, gespeichert als einfaches Markdown:
  * **fett**, *kursiv*, ==markiert== (gelb) und =={gruen}markiert== für andere Farben.
@@ -103,8 +105,8 @@ export function writeRich(runs: Run[]): string {
   return out;
 }
 
-/** Nur der Text, ohne Formatierung (Listen, Suche, Einkaufsliste). */
-export const stripRich = (text: string) => parseRich(text).map((r) => r.t).join('');
+/** Nur der Text, ohne Formatierung und Fotos (Listen, Suche, Einkaufsliste). */
+export const stripRich = (text: string) => parseRich(stripPics(text)).map((r) => r.t).join('');
 
 const html = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export const colorCss = (c: Color) => `rgba(${COLORS[c].join(', ')}, 0.38)`;
@@ -123,7 +125,7 @@ export function richToHtml(text: string): string {
   return text.endsWith('\n') ? s + '<br>' : s; // die letzte leere Zeile braucht einen zweiten Umbruch, um sichtbar zu sein
 }
 
-function colorOf(css: string): Color | undefined {
+export function colorOf(css: string): Color | undefined {
   const n = css.match(/[\d.]+/g)?.map(Number);
   if (!n || n.length < 3 || n[3] === 0) return undefined;
   return (Object.keys(COLORS) as Color[]).find((c) => COLORS[c].every((v, i) => Math.abs(v - n[i]) < 3));
