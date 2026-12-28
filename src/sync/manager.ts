@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { newId } from '../model';
-import { shop, store } from '../store';
+import { portions, shop, store } from '../store';
 import { SyncEngine, type SyncStatus } from './engine';
 import type { FirebaseConfig } from './firestore-backend';
 
@@ -154,7 +154,7 @@ class SyncManager {
     this.disconnect();
     const { createFirestoreBackend } = await import('./firestore-backend');
     const backend = createFirestoreBackend(this.config, this.saved.space, { persistent: true });
-    const engine = new SyncEngine(store, shop, backend, { clientId: this.saved.clientId, name: this.saved.name });
+    const engine = new SyncEngine(store, shop, backend, { clientId: this.saved.clientId, name: this.saved.name }, portions);
     this.engine = engine;
     this.unsubEngine = engine.subscribe(() => this.notify());
     this.notify();

@@ -380,6 +380,11 @@ jedem Push auf GitHub Pages. Prüfen: Lauf unter Actions grün, und die Programm
 - **Rezept-Eingang überschreibt nichts (23.12.2026)**: Vor dem Anlegen fragt `inbox.check` über `engine.existsOnServer` direkt den
   Server, ob es das Rezept schon gibt (der lokale Stand kann nach einer Hintergrundpause veraltet sein). Nicht erreichbar → später erneut.
 - **Einkaufsliste je Rezept löschen (23.12.2026)**: Papierkorb in jeder Abschnitts-Kopfzeile (`.shop-head-del`) mit Rückfrage; „Liste leeren“ oben bleibt.
+- **Portionen für beide Handys (27.12.2026)**: `PortionStore` in `src/store.ts` (lokal `notiz.portionen.v2`). Je Rezept zwei Werte:
+  gewählte Portionen (`portionen-<id>`) und „Eingekauft für … Portionen“ (`eingekauft-<id>`, gesetzt beim Übertragen auf die
+  Einkaufsliste, 14 Tage sichtbar, orange mit Knopf, wenn eine andere Zahl eingestellt ist). Auf dem Server liegen sie als eigene
+  Dokumente in der Sammlung `shop` (Felder `portions`, `rev`): keine neue Firestore-Regel nötig, alte Versionen überspringen sie.
+  Schon Gekauftes behält seine Menge; wird danach für mehr Portionen übertragen, bleibt die kleinere Zahl stehen.
 - **Kochzeit und Gesamtgewicht (27.12.2026)**: `src/recipe-info.ts`, Anzeige `InfoRow` in `src/screens.tsx`. Kochzeit = Textblock
   „Kochzeit: …“ (kein neues Datenfeld; im Rezept ausgeblendet, beim Bearbeiten eigenes Feld). Gewicht = Summe der rohen Zutaten.
   `tools/rezept-aendern.mjs` ordnet Blöcke jetzt auch zu, wenn vorne etwas dazukommt.

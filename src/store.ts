@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { type Note, type ShopItem, newId } from './model';
 import { demoNotes } from './demo';
-import { mergeRecipe } from './shopping';
+import { type MergeResult, mergeRecipe } from './shopping';
 import { trash } from './trash';
 import { migrateNote } from './migrate';
 
@@ -186,6 +186,75 @@ export class ShopStore extends Collection<ShopItem> {
   }
 }
 
+/** Ein geteilter Wert zu einem Rezept: gewählte Portionen oder Portionen, für die eingekauft wurde. */
+export interface PortionEntry {
+  id: string;
+  n: number;
+  /** Zeitpunkt der Wahl (jüngere gewinnt); beim Einkauf zugleich das Datum. 1 = aus der alten Version übernommen */
+  rev: number;
+}
+
+const CHOSEN = 'portionen-';
+const SHOPPED = 'eingekauft-';
+/** So lange wird „Eingekauft für …“ im Rezept angezeigt. */
+const SHOPPED_MS = 14 * 24 * 3600_000;
+/** Früher lag die Wahl nur auf dem Gerät; wird einmalig übernommen. */
+const OLD_PORTIONS_KEY = 'notiz.portionen.v1';
+
+/** Gewählte und eingekaufte Portionen je Rezept, für alle im gemeinsamen Bereich gleich. */
+export class PortionStore extends Collection<PortionEntry> {
+  hooks: ((e: PortionEntry) => void)[] = [];
+  constructor(key = 'notiz.portionen.v2') {
+    super(key);
+    if (this.hadData) return;
+    try {
+      const old = JSON.parse(storage.get(OLD_PORTIONS_KEY) ?? '{}') as Record<string, unknown>;
+      for (const [id, n] of Object.entries(old))
+        if (typeof n === 'number' && n > 0) this.items.set(CHOSEN + id, { id: CHOSEN + id, n, rev: 1 });
+    } catch {
+      /* unlesbar: ohne alte Auswahl starten */
+    }
+  }
+  static isEntryId = (id: string) => id.startsWith(CHOSEN) || id.startsWith(SHOPPED);
+  all(): PortionEntry[] {
+    return [...this.items.values()];
+  }
+  get(id: string) {
+    return this.items.get(id);
+  }
+  private put(id: string, n: number) {
+    const e = { id, n, rev: Math.max(Date.now(), (this.items.get(id)?.rev ?? 0) + 1) };
+    this.items.set(id, e);
+    this.persist();
+    this.hooks.forEach((h) => h(e));
+  }
+  chosen(recipeId: string): number | null {
+    return this.items.get(CHOSEN + recipeId)?.n ?? null;
+  }
+  choose(recipeId: string, n: number) {
+    this.put(CHOSEN + recipeId, n);
+  }
+  /** Für wie viele Portionen zuletzt eingekauft wurde (null = nicht oder zu lange her). */
+  shopped(recipeId: string, now = Date.now()): { n: number; at: number } | null {
+    const e = this.items.get(SHOPPED + recipeId);
+    return e && now - e.rev < SHOPPED_MS ? { n: e.n, at: e.rev } : null;
+  }
+  /** Nach dem Übertragen auf die Einkaufsliste merken, für wie viele Portionen die Zutaten reichen. */
+  markShopped(recipeId: string, n: number, r: MergeResult) {
+    if (!r.found) return;
+    const old = this.shopped(recipeId)?.n;
+    if (old === n && !r.added.length && !r.updated.length) return;
+    // Schon Gekauftes behält seine alte Menge: dann reicht es nur für die kleinere Zahl
+    if (old !== undefined && r.kept > 0 && old <= n) return;
+    this.put(SHOPPED + recipeId, n);
+  }
+  applyRemote(e: PortionEntry) {
+    this.items.set(e.id, e);
+    this.persist();
+  }
+}
+
+export const portions = new PortionStore();
 export const store = new NoteStore();
 export const shop = new ShopStore();
 if (import.meta.env.VITE_DEMO && shop.all().length === 0 && !storage.get('notiz.shopping.v1')) shop.seedDemo(store.all());
@@ -209,6 +278,12 @@ export function useNotes(): Note[] {
 export function useShopping(): ShopItem[] {
   useCollection(shop);
   return shop.all();
+}
+
+/** Rendert neu, sobald sich gewählte oder eingekaufte Portionen ändern (auch vom anderen Gerät). */
+export function usePortions(): PortionStore {
+  useCollection(portions);
+  return portions;
 }
 
 /** Rendert neu, wenn sich Notizen ändern, und liefert eine einzelne Notiz (auch wenn der Sync sie ersetzt). */

@@ -32,7 +32,7 @@ import {
 } from 'lucide-preact';
 import { type Block, type Note, type NoteType, mk, newRecipe } from './model';
 import { writeMarkdown } from './markdown';
-import { shop, store, useNote, useNotes } from './store';
+import { shop, store, useNote, useNotes, usePortions } from './store';
 import { ChecklistView } from './checklist-ui';
 import { dropImage, syncImages } from './images';
 import { Cover, ImageView, InlinePics, RecipeIcon } from './photo-ui';
@@ -126,24 +126,29 @@ export const TAB_TITLE: Record<Tab, string> = { recipe: 'Rezepte', note: 'Notize
 /** Faktor für die Mengen im Lesemodus (gewählte Portionen / Portionen des Rezepts). 1 = unverändert. */
 const ScaleCtx = createContext(1);
 
-/** Gewählte Portionen je Rezept, nur auf diesem Gerät gespeichert (nicht im gemeinsamen Bereich). */
-const PORTIONS_KEY = 'notiz.portionen.v1';
-function savedPortions(id: string): number | null {
-  try {
-    const v = (JSON.parse(localStorage.getItem(PORTIONS_KEY) ?? '{}') as Record<string, unknown>)[id];
-    return typeof v === 'number' ? v : null;
-  } catch {
-    return null;
-  }
+/** „heute“, „gestern“ oder „24.12.“ */
+function dayText(ts: number): string {
+  const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diff = Math.round((day(new Date()) - day(new Date(ts))) / 86_400_000);
+  return diff <= 0 ? 'heute' : diff === 1 ? 'gestern' : new Date(ts).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
 }
-function savePortions(id: string, n: number) {
-  try {
-    const all = JSON.parse(localStorage.getItem(PORTIONS_KEY) ?? '{}') as Record<string, number>;
-    all[id] = n;
-    localStorage.setItem(PORTIONS_KEY, JSON.stringify(all));
-  } catch {
-    /* Speicher nicht verfügbar: dann gilt die Wahl nur für diese Ansicht */
-  }
+
+const portionText = (n: number) => `${n} ${n === 1 ? 'Portion' : 'Portionen'}`;
+
+/** Für wie viele Portionen eingekauft wurde; auffällig mit Knopf, wenn gerade eine andere Zahl eingestellt ist. */
+function ShoppedRow(props: { shopped: { n: number; at: number } | null; shown: number; onApply: (n: number) => void }) {
+  const { shopped, shown } = props;
+  if (!shopped) return null;
+  const differs = shopped.n !== shown;
+  return (
+    <div class={'shopped' + (differs ? ' differs' : '')}>
+      {differs ? <ShoppingCart size={18} /> : <Check size={18} strokeWidth={2.6} />}
+      <span>
+        Eingekauft für <b>{portionText(shopped.n)}</b> ({dayText(shopped.at)})
+      </span>
+      {differs && <button onClick={() => props.onApply(shopped.n)}>Auf {shopped.n} stellen</button>}
+    </div>
+  );
 }
 
 /* ───────────────────────── Liste ───────────────────────── */
@@ -427,13 +432,10 @@ export function EditorScreen(props: {
   const [menu, setMenu] = useState<{ anchor: DOMRect; items: MenuItem[] } | null>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
-  // Gewählte Portionen fürs Lesen (nur für diese Ansicht, das Rezept selbst bleibt unverändert)
-  const [portions, setPortions] = useState<number | null>(() => savedPortions(props.id));
-  const choosePortions = (n: number) => {
-    setPortions(n);
-    savePortions(props.id, n);
-  };
-  const shown = portions ?? note?.servings ?? 1;
+  // Gewählte Portionen fürs Lesen: gelten auf allen Geräten, das Rezept selbst bleibt unverändert
+  const portions = usePortions();
+  const choosePortions = (n: number) => portions.choose(props.id, n);
+  const shown = portions.chosen(props.id) ?? note?.servings ?? 1;
   const factor = shown / (note?.servings ?? 1);
   const { scrolled, onScroll } = useScrolled();
   // Rezepte öffnen im Lesemodus (nichts lässt sich versehentlich ändern); neue Rezepte direkt im Bearbeiten-Modus
@@ -537,6 +539,7 @@ export function EditorScreen(props: {
 
   const addToShopping = () => {
     const r = shop.addFromRecipe(note, readOnly ? factor : 1);
+    portions.markShopped(note.id, readOnly ? shown : (note.servings ?? 1), r);
     force((n) => n + 1);
     const n = r.added.length;
     const text =
@@ -857,6 +860,7 @@ export function EditorScreen(props: {
                 </button>
               </div>
             </div>
+            <ShoppedRow shopped={portions.shopped(note.id)} shown={shown} onApply={choosePortions} />
             <CalorieRow note={note} factor={factor} />
             <button class="cta glass" onClick={addToShopping}>
               <ShoppingCart size={22} />

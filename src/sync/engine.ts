@@ -1,5 +1,5 @@
 import type { Block, Note, ShopItem } from '../model';
-import type { NoteStore, ShopStore } from '../store';
+import { type NoteStore, type PortionEntry, PortionStore, type ShopStore } from '../store';
 import type { Backend, Change, Data, Listener, Op } from './backend';
 
 /**
@@ -79,6 +79,7 @@ export class SyncEngine {
   private knownMetaTs = new Map<string, number>();
   private synced = new Set<string>();
   private activeUntil = new Map<string, number>();
+  private portionTimers = new Map<string, ReturnType<typeof setTimeout>>();
   private shopActive = new Map<string, number>();
   private lastRev = 0;
 
@@ -103,6 +104,7 @@ export class SyncEngine {
     private shop: ShopStore,
     private backend: Backend,
     public me: Identity,
+    private portions?: PortionStore,
   ) {}
 
   /* ───────── Start / Stopp ───────── */
@@ -122,6 +124,7 @@ export class SyncEngine {
     // Hooks erst nach dem ersten Stand, damit Übernahmen nicht als eigene Änderung gelten
     this.notes.hooks.push(this.noteHook);
     this.shop.hooks.push(this.shopHook);
+    this.portions?.hooks.push(this.portionHook);
 
     // Vorhandene lokale Daten hochladen, wenn sie neuer sind oder dem Server fehlen
     for (const n of this.notes.all()) {
@@ -131,6 +134,10 @@ export class SyncEngine {
     for (const i of this.shop.all()) {
       const d = this.shopDocs.get(i.id);
       if (!d || (i.rev ?? 0) > ((d.rev as number) ?? 0)) this.sendShop(i.id);
+    }
+    for (const e of this.portions?.all() ?? []) {
+      const d = this.shopDocs.get(e.id);
+      if (!d || e.rev > (d.rev as number)) this.sendPortion(e.id);
     }
     if (this.status === 'connecting') this.setStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'online');
     if (typeof window !== 'undefined') {
@@ -144,7 +151,8 @@ export class SyncEngine {
     this.subs.forEach((s) => s.unsubscribe());
     this.notes.hooks = this.notes.hooks.filter((h) => h !== this.noteHook);
     this.shop.hooks = this.shop.hooks.filter((h) => h !== this.shopHook);
-    for (const t of [...this.flushTimers.values(), ...this.shopTimers.values(), ...this.deferTimers.values()]) clearTimeout(t);
+    if (this.portions) this.portions.hooks = this.portions.hooks.filter((h) => h !== this.portionHook);
+    for (const t of [...this.flushTimers.values(), ...this.shopTimers.values(), ...this.portionTimers.values(), ...this.deferTimers.values()]) clearTimeout(t);
     clearInterval(this.heartbeat);
     clearTimeout(this.presenceTimer);
     if (typeof window !== 'undefined') {
@@ -162,6 +170,10 @@ export class SyncEngine {
     for (const [id, t] of this.shopTimers) {
       clearTimeout(t);
       this.sendShop(id);
+    }
+    for (const [id, t] of this.portionTimers) {
+      clearTimeout(t);
+      this.sendPortion(id);
     }
   }
 
@@ -449,8 +461,40 @@ export class SyncEngine {
     this.send([{ type: 'set', collection: 'shop', id, data }]);
   }
 
+  /* Portionen (gewählt / eingekauft) liegen als eigene kleine Dokumente in `shop`: So braucht es keine neue
+     Regel auf dem Server, und ältere App-Versionen überspringen sie (kein Name). */
+
+  private portionHook = (e: PortionEntry) => {
+    clearTimeout(this.portionTimers.get(e.id));
+    this.portionTimers.set(
+      e.id,
+      setTimeout(() => this.sendPortion(e.id), FLUSH_MS),
+    );
+  };
+
+  private sendPortion(id: string) {
+    this.portionTimers.delete(id);
+    const e = this.portions?.get(id);
+    if (!e) return;
+    const data: Data = { portions: e.n, rev: e.rev, by: this.me.clientId };
+    this.shopDocs.set(id, data);
+    this.send([{ type: 'set', collection: 'shop', id, data }]);
+  }
+
+  private onPortion(id: string, d: Data) {
+    if (typeof d.portions !== 'number' || !(d.portions > 0) || typeof d.rev !== 'number') return;
+    this.shopDocs.set(id, d);
+    const local = this.portions?.get(id);
+    if (local && (local.rev > d.rev || (local.rev === d.rev && local.n === d.portions))) return;
+    this.portions?.applyRemote({ id, n: d.portions, rev: d.rev });
+  }
+
   private onShop(changes: Change[]) {
     for (const c of changes) {
+      if (PortionStore.isEntryId(c.id)) {
+        if (c.data) this.onPortion(c.id, c.data);
+        continue;
+      }
       if (!c.data || !isShop(c.data)) continue;
       this.shopDocs.set(c.id, c.data);
       const d = c.data;

@@ -61,6 +61,8 @@ export interface MergeResult {
   /** bestehende Posten, deren Menge angepasst wurde */
   updated: ShopItem[];
   unchanged: number;
+  /** davon schon gekauft und deshalb mit der alten Menge stehen gelassen */
+  kept: number;
   found: number;
 }
 
@@ -73,7 +75,7 @@ export function mergeRecipe(existing: ShopItem[], note: Note, now = new Date(), 
   // factor: gewählte Portionen im Verhältnis zum Rezept (2 Portionen von 1 = 2)
   const ing = ingredientsOf(note).map((g) => ({ ...g, amount: scaleAmount(g.amount, factor) }));
   const mine = existing.filter((i) => i.recipeId === note.id);
-  const res: MergeResult = { added: [], updated: [], unchanged: 0, found: ing.length };
+  const res: MergeResult = { added: [], updated: [], unchanged: 0, kept: 0, found: ing.length };
 
   for (const g of ing) {
     const hit = mine.find((i) => i.name.toLowerCase() === g.name.toLowerCase());
@@ -92,6 +94,7 @@ export function mergeRecipe(existing: ShopItem[], note: Note, now = new Date(), 
       hit.amount = shopAmount(g.amount, g.name);
       res.updated.push(hit);
     } else {
+      if (hit.amount !== shopAmount(g.amount, g.name)) res.kept++;
       res.unchanged++;
     }
   }

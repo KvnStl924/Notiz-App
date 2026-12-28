@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { FileText, House, Plus, ShoppingBasket, ShoppingCart, Trash2, Utensils } from 'lucide-preact';
 import { isDone, type ShopItem } from './model';
-import { shop, store, useShopping } from './store';
+import { shop, store, usePortions, useShopping } from './store';
 import { productOf, sortByAisle } from './foods';
 import { markInNote } from './note-shop';
 import { AutoText, Sheet, SwipeRow, useScrolled } from './ui';
@@ -71,6 +71,7 @@ function Row(props: { item: ShopItem; focus: boolean }) {
 
 export function ShopScreen() {
   const items = useShopping();
+  const portions = usePortions();
   const { scrolled, onScroll } = useScrolled();
   const [confirmClear, setConfirmClear] = useState(false);
   /** Rezept (Abschnitt), dessen Zutaten nach Rückfrage gelöscht werden sollen */
@@ -157,12 +158,15 @@ export function ShopScreen() {
             <p>Öffne ein Rezept und tippe auf „Zur Einkaufsliste hinzufügen“. Mit dem Plus legst du eigene Einträge an.</p>
           </div>
         ) : (
-          groups.map((g) => (
+          groups.map((g) => {
+            const n = g.recipe ? portions.shopped(g.key)?.n : undefined;
+            return (
             <section key={g.key}>
               <header class="shop-head">
                 <span class="shop-head-title">
                   {g.recipe && (store.get(g.key)?.type === 'note' ? <FileText size={15} /> : <Utensils size={15} />)}
                   {g.title}
+                  {n !== undefined && ` · ${n} ${n === 1 ? 'Portion' : 'Portionen'}`}
                 </span>
                 <span class="shop-head-side">
                   {g.items.filter(isDone).length}/{g.items.length}
@@ -182,7 +186,8 @@ export function ShopScreen() {
                 ))}
               </div>
             </section>
-          ))
+            );
+          })
         )}
         {items.length > 0 && <p class="section-footer">Zuhause = habe ich schon. Gekauft = im Laden erledigt. Nach links wischen zum Löschen.</p>}
       </div>
