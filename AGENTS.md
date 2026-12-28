@@ -404,4 +404,4 @@ jedem Push auf GitHub Pages. Prüfen: Lauf unter Actions grün, und die Programm
 - **Schräge Markierung (28.12.2026)**: `slantMarks` (`src/rich-ui.tsx`) setzt `slant-l`/`slant-r` an Markierungen, deren Rand kursiv ist; das CSS
   malt sie als Verlauf im 14°-Winkel. Die echte `background-color` bleibt am Element, weil Speichern und Browser-Befehle sie lesen.
 - **Titelbild für Rezepte (28.12.2026)**: `Note.cover` (Verweis wie bei Fotos) im Dokument `notes/{id}`; `Cover` und `RecipeIcon` in
-  `src/photo-ui.tsx`, kleines Bild für die Liste über `useThumb`. `tools/rezept-aendern.mjs` behält es bei.
+  `src/photo-ui.tsx`, kleines Bild für die Liste über `useThumb`. Neues Rezept samt Titelbild vom PC: `tools/rezept-aendern.mjs neu.md --neu --titelbild bild.jpg --schreiben`. `tools/rezept-aendern.mjs` behält es bei.

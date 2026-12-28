@@ -8,6 +8,9 @@
  *   node tools/rezept-aendern.mjs "rezepte/Waffeln (63973d).md"
  *   node tools/rezept-aendern.mjs "rezepte/Waffeln (63973d).md" --schreiben
  *
+ * Neues Rezept (Datei ohne `id:`) anlegen, auf Wunsch mit Titelbild (JPEG, höchstens etwa 420 KB; auch bei bestehenden):
+ *   node tools/rezept-aendern.mjs neu.md --neu --titelbild bild.jpg --schreiben
+ *
  * Vorher immer eine Sicherung ziehen (rezepte-lesen.mjs --ordner). Der Bereichs-Code kommt wie beim Lesen aus
  * NOTIZ_BEREICH oder ~/.notiz-app-bereich und nie ins Repo.
  */
@@ -184,8 +187,21 @@ function toValue(v) {
 }
 const fields = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, toValue(v)]));
 
+/** JPEG in Teile zerlegen, wie es die App tut (Firestore-Regeln: unter 200 000 Zeichen je Dokument). */
+function readCover(path) {
+  const buf = readFileSync(path);
+  if (buf[0] !== 0xff || buf[1] !== 0xd8) throw new Error('Das Titelbild muss ein JPEG sein.');
+  const data = `data:image/jpeg;base64,${buf.toString('base64')}`;
+  const parts = data.match(/[^]{1,190000}/g);
+  if (parts.length > 3) throw new Error('Das Titelbild ist zu groß (höchstens etwa 420 KB).');
+  return { id: newId(), parts };
+}
+
 async function main() {
   const args = process.argv.slice(2);
+  const at = args.indexOf('--titelbild');
+  const cover = at >= 0 ? readCover(args.splice(at, 2)[1]) : null;
+  const isNew = args.includes('--neu');
   const file = args.find((a) => !a.startsWith('--'));
   const doWrite = args.includes('--schreiben');
   if (!file) {
@@ -198,11 +214,17 @@ async function main() {
     process.exit(2);
   }
   const next = parseNote(readFileSync(file, 'utf8'));
+  if (isNew) {
+    if (next.id) throw new Error('--neu ist nur für Dateien ohne „id:“ im Kopf.');
+    next.id = newId();
+  }
   if (!next.id) throw new Error('In der Datei fehlt „id:“ im Kopf – nur bestehende Notizen lassen sich ändern.');
   const root = join(fileURLToPath(new URL('.', import.meta.url)), '..');
   const cfg = JSON.parse(readFileSync(join(root, 'public', 'firebase-config.json'), 'utf8'));
   const [metas, blockDocs] = await Promise.all([listAll(cfg, space, 'notes'), listAll(cfg, space, 'blocks')]);
-  const current = buildNotes(metas, blockDocs).find((n) => n.id === next.id);
+  const all = buildNotes(metas, blockDocs);
+  if (isNew && all.some((n) => n.title === next.title)) throw new Error(`„${next.title}“ gibt es schon.`);
+  const current = isNew ? { id: next.id, title: null, type: next.type, servings: null, blocks: [] } : all.find((n) => n.id === next.id);
   if (!current) throw new Error(`Notiz ${next.id} gibt es im Bereich nicht (gelöscht?).`);
 
   const p = plan(current, next);
@@ -214,7 +236,8 @@ async function main() {
   console.log(`${next.title}: ${p.write.length} Block/Blöcke geändert, ${p.remove.length} entfernt${metaChanged ? ', Kopf geändert' : ''}.`);
   for (const b of p.write) console.log(`  ~ ${b.kind} ${b.id}`);
   for (const id of p.remove) console.log(`  - ${id}`);
-  if (!p.write.length && !p.remove.length && !metaChanged) return;
+  if (cover) console.log(`  + Titelbild (${cover.parts.length} Teile)`);
+  if (!p.write.length && !p.remove.length && !metaChanged && !cover) return;
   if (!doWrite) {
     console.log('Probelauf: nichts geschrieben. Mit --schreiben übernehmen.');
     return;
@@ -223,6 +246,10 @@ async function main() {
   const now = Date.now();
   const base = `projects/${cfg.projectId}/databases/(default)/documents/spaces/${space}`;
   const writes = [
+    // Fototeile ohne `rev`, wie in src/images.ts
+    ...(cover?.parts ?? []).map((data, i) => ({
+      update: { name: `${base}/blocks/${cover.id}-${i}`, fields: fields({ noteId: next.id, data, foto: cover.id }) },
+    })),
     ...p.write.map((b, i) => ({
       update: { name: `${base}/blocks/${b.id}`, fields: fields({ noteId: next.id, data: JSON.stringify(b), rev: now + i, by: 'claude' }) },
     })),
@@ -237,7 +264,7 @@ async function main() {
           // kennt die Markdown-Datei nicht, darf aber nicht verloren gehen
           ...(metas.get(next.id)?.pinned && { pinned: true }),
           ...(metas.get(next.id)?.folder && { folder: metas.get(next.id).folder }),
-          ...(metas.get(next.id)?.cover && { cover: metas.get(next.id).cover }),
+          ...((cover || metas.get(next.id)?.cover) && { cover: cover ? `bild:${cover.id}:${cover.parts.length}` : metas.get(next.id).cover }),
           order: p.blocks.map((b) => b.id),
           updatedAt: now + p.write.length,
           by: 'claude',
